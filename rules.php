@@ -72,8 +72,9 @@ if ($action === 'edit' || $action === 'add') {
 }
 echo $OUTPUT->header();
 echo $OUTPUT->heading(get_string('managerules', 'tool_profilepolicy'), 2, 'mb-4');
-echo $OUTPUT->render(new single_button(new moodle_url($base, ['action' => 'add']),
-    get_string('addrule', 'tool_profilepolicy'), 'get', single_button::BUTTON_PRIMARY));
+echo html_writer::div($OUTPUT->render(new single_button(new moodle_url($base, ['action' => 'add']),
+    get_string('addrule', 'tool_profilepolicy'), 'get', single_button::BUTTON_PRIMARY))
+    . \tool_profilepolicy\local\admin_help::icon('rules'), 'd-flex align-items-center gap-2 mb-3');
 $table = new html_table();
 $table->head = [get_string('rulename', 'tool_profilepolicy'), get_string('rulefield', 'tool_profilepolicy'),
     get_string('rulemode', 'tool_profilepolicy'), get_string('actions')];

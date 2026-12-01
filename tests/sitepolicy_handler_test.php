@@ -110,11 +110,15 @@ final class sitepolicy_handler_test extends \advanced_testcase {
 
         // Only the compulsory policy is marked as accepted when accepting via the handler.
         $this->assertTrue(handler::accept());
-        $this->assertEquals(1, $DB->get_field('user', 'policyagreed', ['id' => $user1->id]));
-        $this->assertEquals(1, $USER->policyagreed);
+        $this->assertEquals(0, $DB->get_field('user', 'policyagreed', ['id' => $user1->id]));
+        $this->assertEquals(0, $USER->policyagreed);
         $this->assertEquals(1, $DB->count_records('tool_profilepolicy_accept', ['userid' => $user1->id]));
         $this->assertTrue($DB->record_exists('tool_profilepolicy_accept', ['userid' => $user1->id,
             'policyversionid' => $policy1->id]));
+        // Answering the optional document explicitly completes the response set.
+        api::decline_policies($policy2->id);
+        $this->assertEquals(1, $DB->get_field('user', 'policyagreed', ['id' => $user1->id]));
+        $this->assertEquals(1, $USER->policyagreed);
     }
 
     /**

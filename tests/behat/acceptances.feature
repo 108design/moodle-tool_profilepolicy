@@ -9,7 +9,7 @@ Feature: Viewing acceptances reports and accepting on behalf of other users
       | sitepolicyhandler | tool_profilepolicy |
     # This is required for now to prevent the overflow region affecting the action menus.
     And I change window size to "large"
-    And the following policies exist:
+    And the following profile policies exist:
       | Name                | Revision | Content    | Summary     | Status   |
       | This site policy    |          | full text2 | short text2 | active   |
       | This privacy policy |          | full text3 | short text3 | draft    |

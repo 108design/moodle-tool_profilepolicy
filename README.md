@@ -1,62 +1,84 @@
 # Profile-based policies for Moodle
 
-This plugin manages policy documents and their versions, and requires users to accept
-the documents that apply to their profile. It provides its own site policy handler;
-the bundled `tool_policy` component remains separate.
+Manage policy documents for different groups of users, using named rules based on custom
+profile fields. A person matching several rules receives all relevant documents. Common
+documents cover everyone in their configured audience.
 
-## Configuration
+## Requirements and installation
 
-Open "Site administration" → "Users" → "Privacy and policies" → "Profile-based policies"
-to manage assignment rules. Use "Add rule" above the list to create as many named profile rules as
-you need. Names, fields and conditions are editable. A rule can match a nonempty value or
-an exact value. Fields must be administratively locked and excluded from self-registration.
-For checkbox fields, choose "Must be checked" or "Must be unchecked". The form detects the
-field type and shows only the relevant controls. For other fields, the comparison value is
-shown only for "Value equals". Checkbox matching uses the field's default when a user has
-no stored value.
+This release supports Moodle 5.3 with PHP 8.3 or later as supported by Moodle.
 
-Enable this component in Moodle's site policy handler setting. In "Manage policies",
-assign each document version to a named rule or "Common". A user matching several rules
-receives every corresponding document set. Unclassified accounts receive only common documents.
-These markers grant no course roles or permissions. A rule used by any document version,
-including an archived version, cannot be deleted. Unused rules can be deleted after confirmation;
-their IDs are not reused. Moodle records rule changes in its configuration log.
+1. Extract the installation ZIP into `admin/tool/profilepolicy` in Moodle's public directory.
+2. Open **Site administration > Notifications** to complete installation.
+3. Open **Site administration > Users > Privacy and policies > Profile-based policies** and add
+   the assignment rules you need.
+4. Select **Profile-based policies** as the **Site policy handler** under **Policy settings**.
+5. Create documents under **Manage policies**, assign their audience and rule, then activate them
+   when their content is ready.
 
-Upgrading from 0.1.0 preserves the original two rule IDs, profile conditions, documents and
-acceptances. A fresh installation starts without predefined rules. Rule names are editable
-site content; the interface has formal German in `de` and only differing personal strings
-in the `de_du` child language. Neutral strings inherit from `de`.
+Before switching an established site's handler, prepare the document texts and plan the cutover,
+including any new requests for acceptance. This component keeps its own documents and records,
+separate from Moodle's
+bundled Policies tool (`tool_policy`). Existing documents and acceptances are not imported
+automatically. Keep those original records when changing handlers.
 
-The field values are read on each authenticated browser request. Newly applicable
-documents and new versions require a response before normal protected-site access.
-Moodle's existing exceptions for site administrators, authentication steps and technical
-webservices remain in place. Mobile applications require their own integration with the
-plugin's external functions; selecting this handler does not add mobile screens.
+## Profile rules
 
-Active documents remain publicly readable. The footer provides one central policy link.
-The user profile contains the person's agreements, including earlier genuine records.
-The acceptance API rejects unknown, archived and off-target versions. Changing the target
-of a published version requires a new version.
+Each rule has an editable name, profile field and condition. Eligible fields must be
+administratively locked and excluded from self-registration. Maintain these fields through
+trusted administration or integrations.
 
-Optional per-document acceptance wording can replace the default mandatory checkbox label.
-Choose wording that accurately describes the action: acknowledging information and
-consenting to processing serve different purposes.
+For text fields, choose **Value is not empty** or **Value equals**. Checkbox fields offer
+**Must be checked** and **Must be unchecked**. When no checkbox value is stored, the field's
+default applies. An explicitly empty checkbox value counts as unchecked, so an unchecked rule
+can include accounts without a stored marker.
 
-## Evidence and personal data
+Assign each document version to a named rule or **Common**. Rules control document assignment;
+they grant no course roles or permissions. A rule referenced by any document version, including
+an archived version, cannot be deleted. Unused deleted rule IDs are not reused. Moodle records
+rule changes in its configuration log.
 
-Each action records the user, document version, status, actor, language and timestamps.
-The assignment snapshot records the configured field names, conditions and matching
-groups. Individual profile values are not copied. The privacy provider includes these
-records in exports. As in upstream Moodle Policies, agreement evidence is retained by
-the privacy deletion callbacks. The site operator must define its retention procedure.
+The administration pages include contextual help with examples, prerequisites and retention
+information. The interface is available in English, formal German (`de`) and personal German
+(`de_du`). Neutral strings in `de_du` inherit from `de`.
 
-## Origin and maintenance
+## Documents and responses
 
-Derived from Moodle 5.3's `tool_policy`, build 2026100500, under GPL-3.0-or-later.
-Original copyright notices are retained. Profile assignment additions:
-Copyright 2026 Andreas Giesen. Upstream policy changes must be reviewed when upgrading.
+Documents have draft, active and archived versions. A compulsory document requires acceptance.
+An optional document requires an explicit accept or decline response before the user's response
+set is complete. Custom confirmation wording can describe the particular action, such as
+acknowledging information or giving consent.
 
-Requires Moodle 5.3. Targeted integration tests and a synthetic lecturer's browser
-workflow cover Moodle 5.3/MariaDB. The intended production target is Moodle 5.3.1;
-deployment there requires separate approval. This private version has not passed a
-public-release matrix.
+Changing a published version's assignment requires a new version. Profile assignment is checked
+again on authenticated browser requests, including profile changes and newly applicable versions.
+Moodle's exceptions for administrators, authentication steps and technical webservices remain in
+place. The Moodle app requires a separate integration; this plugin does not add app screens.
+
+Active documents are publicly readable. The footer provides a central policy link, and user
+profiles provide access to agreement history. Acceptance requests reject unknown, archived and
+out-of-target versions. Upgrading this plugin preserves its existing rules, document versions
+and genuine acceptance records.
+
+## Permissions and retention
+
+Site configuration permission is required to maintain assignment rules. Document management,
+viewing acceptance reports and accepting on behalf of another person use separate capabilities:
+`tool/profilepolicy:managedocs`, `tool/profilepolicy:viewacceptances` and
+`tool/profilepolicy:acceptbehalf`. An on-behalf action should describe how the response was obtained.
+
+Each response records the user, document version, status, actor, language and timestamps.
+The assignment snapshot records configured rule names, conditions and matched groups without
+copying individual profile values. A later profile change preserves earlier genuine responses.
+
+Privacy exports include these records. As in Moodle Policies, the privacy deletion callbacks
+retain agreement evidence. The site operator must define its retention procedure.
+
+## Licence and origin
+
+Derived from Moodle 5.3's Policies tool under the GNU GPL version 3 or later. Original copyright
+notices are retained, including David Mudrák and the other Moodle contributors. Profile assignment
+and maintenance additions are copyright 2026 Andreas Giesen.
+
+Available free of charge under the terms of the applicable license. See [COPYING.txt](COPYING.txt)
+for the full licence and warranty notice. The bundled jQuery EU Cookie Law popups library retains
+its MIT attribution in `thirdpartylibs.xml`.

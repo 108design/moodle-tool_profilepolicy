@@ -25,9 +25,9 @@
 
 defined('MOODLE_INTERNAL') || die();
 
-$plugin->version   = 2026120101;
-$plugin->requires  = 2026100200;         // Requires this Moodle version.
+$plugin->version   = 2026120102;
+$plugin->requires  = 2026100500;         // Moodle 5.3.
 $plugin->component = 'tool_profilepolicy';      // Full name of the plugin (used for diagnostics).
-$plugin->release = '0.3.2';
+$plugin->release = '0.4.0';
 $plugin->maturity = MATURITY_STABLE;
 $plugin->supported = [503, 503];

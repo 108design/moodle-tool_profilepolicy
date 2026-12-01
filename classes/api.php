@@ -988,10 +988,12 @@ class api {
         ]);
 
         $realuser = manager::get_realuser();
-        $updatedata = ['status' => $status, 'lang' => $lang ?: current_language(),
+        $response = ['status' => $status, 'lang' => $lang ?: current_language(),
             'timemodified' => time(), 'usermodified' => $realuser->id, 'note' => $note,
             'assignment' => targeting::snapshot((int)$userid)];
         foreach ($needacceptance as $versionid => $currentacceptance) {
+            // Insert-only fields must not leak into a later update in this batch.
+            $updatedata = $response;
             unset($currentacceptance->versionid);
             if ($currentacceptance->id) {
                 $updatedata['id'] = $currentacceptance->id;

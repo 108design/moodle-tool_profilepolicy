@@ -23,6 +23,8 @@ class rule extends \moodleform {
         $mform->addElement('select', 'field', get_string('rulefield', 'tool_profilepolicy'),
             \tool_profilepolicy\rules::field_choices());
         $mform->addHelpButton('field', 'rulefield', 'tool_profilepolicy');
+        $mform->addElement('html', '<span data-profilepolicy-field-help="field">'
+            . \tool_profilepolicy\local\admin_help::icon('rules') . '</span>');
         $mform->addElement('select', 'mode', get_string('rulemode', 'tool_profilepolicy'), [
             'nonempty' => get_string('rulenonempty', 'tool_profilepolicy'),
             'equals' => get_string('ruleequals', 'tool_profilepolicy'),

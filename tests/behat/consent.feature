@@ -42,7 +42,7 @@ Feature: User must accept policy managed by this plugin when logging in and sign
       | registerauth    | email |
       | passwordpolicy  | 0     |
       | sitepolicyhandler | tool_profilepolicy |
-    And the following policies exist:
+    And the following profile policies exist:
       | Policy | Name             | Revision | Content    | Summary     | Status   |
       | P1     | This site policy |          | full text1 | short text1 | draft |
       | P1     | This privacy policy |          | full text2 | short text2 | draft |
@@ -75,7 +75,7 @@ Feature: User must accept policy managed by this plugin when logging in and sign
       | registerauth    | email |
       | passwordpolicy  | 0     |
       | sitepolicyhandler | tool_profilepolicy |
-    Given the following policies exist:
+    Given the following profile policies exist:
       | Policy | Name             | Revision | Content    | Summary     | Status   |
       | P1     | This site policy |          | full text1 | short text1 | archived |
       | P1     | This site policy |          | full text2 | short text2 | active   |
@@ -122,7 +122,7 @@ Feature: User must accept policy managed by this plugin when logging in and sign
       | registerauth    | email |
       | passwordpolicy  | 0     |
       | sitepolicyhandler | tool_profilepolicy |
-    Given the following policies exist:
+    Given the following profile policies exist:
       | Name                | Type | Revision | Content    | Summary     | Status   | Audience |
       | This site policy    | 0    |          | full text2 | short text2 | active   | all      |
       | This privacy policy | 1    |          | full text3 | short text3 | active   | loggedin |
@@ -183,7 +183,7 @@ Feature: User must accept policy managed by this plugin when logging in and sign
       | passwordpolicy  | 0     |
       | sitepolicyhandler | tool_profilepolicy |
       | agedigitalconsentverification | 1 |
-    Given the following policies exist:
+    Given the following profile policies exist:
       | Name             | Revision | Content    | Summary     | Status   |
       | This site policy |          | full text2 | short text2 | active   |
     And I am on homepage
@@ -232,7 +232,7 @@ Feature: User must accept policy managed by this plugin when logging in and sign
       | registerauth    | email |
       | passwordpolicy  | 0     |
       | sitepolicyhandler | tool_profilepolicy |
-    And the following policies exist:
+    And the following profile policies exist:
       | Name                | Type | Revision | Content    | Summary     | Status   | Audience |
       | This site policy    | 0    |          | full text2 | short text2 | active   | all      |
       | This privacy policy | 1    |          | full text3 | short text3 | active   | loggedin |
@@ -262,7 +262,7 @@ Feature: User must accept policy managed by this plugin when logging in and sign
       | registerauth    | email |
       | passwordpolicy  | 0     |
       | sitepolicyhandler | tool_profilepolicy |
-    And the following policies exist:
+    And the following profile policies exist:
       | Name                | Type | Revision | Content    | Summary     | Status   | Audience |
       | This site policy    | 0    |          | full text2 | short text2 | active   | all      |
       | This privacy policy | 1    |          | full text3 | short text3 | active   | loggedin |
@@ -294,7 +294,7 @@ Feature: User must accept policy managed by this plugin when logging in and sign
       | registerauth    | email |
       | passwordpolicy  | 0     |
       | sitepolicyhandler | tool_profilepolicy |
-    And the following policies exist:
+    And the following profile policies exist:
       | Name                | Type | Revision | Content    | Summary     | Status   | Audience |
       | This site policy    | 0    |          | full text2 | short text2 | active   | all      |
       | This privacy policy | 1    |          | full text3 | short text3 | active   | loggedin |
@@ -333,7 +333,7 @@ Feature: User must accept policy managed by this plugin when logging in and sign
       | registerauth    | email |
       | passwordpolicy  | 0     |
       | sitepolicyhandler | tool_profilepolicy |
-    And the following policies exist:
+    And the following profile policies exist:
       | Name                | Type | Revision | Content    | Summary     | Status   | Audience |
       | This site policy    | 0    |          | full text2 | short text2 | active   | all      |
       | This privacy policy | 1    |          | full text3 | short text3 | active   | loggedin |
@@ -393,7 +393,7 @@ Feature: User must accept policy managed by this plugin when logging in and sign
       | registerauth    | email |
       | passwordpolicy  | 0     |
       | sitepolicyhandler | tool_profilepolicy |
-    And the following policies exist:
+    And the following profile policies exist:
       | Name                | Type | Revision | Content    | Summary     | Status   | Audience |
       | This site policy    | 0    |          | full text2 | short text2 | active   | all      |
     And the following "users" exist:
@@ -450,7 +450,7 @@ Feature: User must accept policy managed by this plugin when logging in and sign
       | passwordpolicy  | 0     |
       | sitepolicyhandler | tool_profilepolicy |
       | guestloginbutton | 1 |
-    And the following policies exist:
+    And the following profile policies exist:
       | Name                | Type | Revision | Content    | Summary     | Status   | Audience |
       | This site policy    | 0    |          | full text2 | short text2 | active   | all      |
       | This privacy policy | 1    |          | full text3 | short text3 | active   | loggedin |
@@ -483,7 +483,7 @@ Feature: User must accept policy managed by this plugin when logging in and sign
       | registerauth    | email |
       | passwordpolicy  | 0     |
       | sitepolicyhandler | tool_profilepolicy |
-    Given the following policies exist:
+    Given the following profile policies exist:
       | Name                | Type | Revision | Content    | Summary     | Status   | Audience |
       | This site policy    | 0    |          | full text2 | short text2 | active   | all      |
       | This privacy policy | 1    |          | full text3 | short text3 | active   | loggedin |
@@ -550,7 +550,7 @@ Feature: User must accept policy managed by this plugin when logging in and sign
   Scenario: Accept policy while being logged in as another user
     Given the following config values are set as admin:
       | sitepolicyhandler | tool_profilepolicy |
-    And the following policies exist:
+    And the following profile policies exist:
       | Name                | Type | Revision | Content    | Summary     | Status   | Audience |
       | This site policy    | 0    |          | full text2 | short text2 | active   | all      |
       | This privacy policy | 1    |          | full text3 | short text3 | active   | loggedin |
@@ -579,7 +579,7 @@ Feature: User must accept policy managed by this plugin when logging in and sign
   Scenario: Log in as another user without capability to accept policies on their behalf
     Given the following config values are set as admin:
       | sitepolicyhandler | tool_profilepolicy |
-    And the following policies exist:
+    And the following profile policies exist:
       | Name                | Type | Revision | Content    | Summary     | Status   | Audience |
       | This site policy    | 0    |          | full text2 | short text2 | active   | all      |
       | This privacy policy | 1    |          | full text3 | short text3 | active   | loggedin |
@@ -610,7 +610,7 @@ Feature: User must accept policy managed by this plugin when logging in and sign
       | passwordpolicy  | 0     |
       | sitepolicyhandler | tool_profilepolicy |
       | guestloginbutton | 1 |
-    Given the following policies exist:
+    Given the following profile policies exist:
       | Policy | Name             | Revision | Content    | Summary     | Status   |
       | P1     | This site policy |          | full text1 | short text1 | archived |
       | P1     | This site policy |          | full text2 | short text2 | active   |
@@ -661,7 +661,7 @@ Feature: User must accept policy managed by this plugin when logging in and sign
       | registerauth      | email       |
       | passwordpolicy    | 0           |
       | sitepolicyhandler | tool_profilepolicy |
-    And the following policies exist:
+    And the following profile policies exist:
       | name                          | summary                   | content             | agreementstyle  |
       | Privacy policy                | We scan your thoughts     | Here goes content.  | 0               |
       | Digital maturity declaration  | You declare be old enough | Here goes content.  | 1               |
@@ -730,7 +730,7 @@ Feature: User must accept policy managed by this plugin when logging in and sign
   Scenario: Accepting policies on login, multiple policies with different style of giving ageement.
     Given the following config values are set as admin:
       | sitepolicyhandler | tool_profilepolicy |
-    And the following policies exist:
+    And the following profile policies exist:
       | name                          | summary                   | content             | agreementstyle  |
       | Digital maturity declaration  | You declare be old enough | Here goes content.  | 1               |
       | Privacy policy                | We scan your thoughts     | Here goes content.  | 0               |
@@ -788,7 +788,7 @@ Feature: User must accept policy managed by this plugin when logging in and sign
   Scenario: Accepting policies on login, all and loggedin policies to be accepted on their own page.
     Given the following config values are set as admin:
       | sitepolicyhandler | tool_profilepolicy |
-    And the following policies exist:
+    And the following profile policies exist:
       | name                          | summary                   | content             | agreementstyle  | audience  |
       | Privacy policy                | We scan your thoughts     | Here goes content.  | 1               | all       |
       | Digital maturity declaration  | You declare be old enough | Here goes content.  | 1               | loggedin  |
@@ -824,7 +824,7 @@ Feature: User must accept policy managed by this plugin when logging in and sign
       | registerauth      | email       |
       | passwordpolicy    | 0           |
       | sitepolicyhandler | tool_profilepolicy |
-    And the following policies exist:
+    And the following profile policies exist:
       | name                          | summary                   | content             | agreementstyle  | audience  |
       | Privacy policy                | We scan your thoughts     | Here goes content.  | 1               | guest     |
       | Digital maturity declaration  | You declare be old enough | Here goes content.  | 1               | all       |

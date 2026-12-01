@@ -76,6 +76,8 @@ class policydoc extends moodleform {
         }
         $mform->addElement('select', 'targetgroup', get_string('targetgroup', 'tool_profilepolicy'), $targets);
         $mform->addHelpButton('targetgroup', 'targetgroup', 'tool_profilepolicy');
+        $mform->addElement('html', '<span data-profilepolicy-field-help="targetgroup">'
+            . \tool_profilepolicy\local\admin_help::icon('documents') . '</span>');
 
         if (empty($formdata->id)) {
             $default = userdate(time(), get_string('strftimedate', 'core_langconfig'));
@@ -102,6 +104,8 @@ class policydoc extends moodleform {
             ['rows' => 4, 'cols' => 70]);
         $mform->setType('confirmationtext', PARAM_TEXT);
         $mform->addHelpButton('confirmationtext', 'confirmationtext', 'tool_profilepolicy');
+        $mform->addElement('html', '<span data-profilepolicy-field-help="confirmationtext">'
+            . \tool_profilepolicy\local\admin_help::icon('documents') . '</span>');
 
         if (!$formdata->id || $formdata->status == policy_version::STATUS_DRAFT) {
             // Creating a new version or editing a draft/archived version.

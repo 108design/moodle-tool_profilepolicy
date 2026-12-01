@@ -129,17 +129,20 @@ final class externallib_test extends \core_external\tests\externallib_testcase {
         $this->assertCount(1, $result['warnings']);
         $this->assertEquals(array_pop($result['warnings'])['warningcode'], 'errorusercantviewpolicyversion');
 
-        // Let the parent accept the policy on behalf of her child and view it again.
-        api::accept_policies($this->policy1->get('id'), $this->child->id);
-        $result = external::get_policy_version($this->policy1->get('id'), $this->child->id);
+        // Accept the current version, then publish the draft to create genuine history.
+        api::accept_policies($this->policy2->get('id'), $this->child->id);
+        $this->setAdminUser();
+        api::make_current($this->policy3->get('id'));
+        $this->setUser($this->parent);
+        $result = external::get_policy_version($this->policy2->get('id'), $this->child->id);
         $result = \core_external\external_api::clean_returnvalue(external::get_policy_version_returns(), $result);
         $this->assertCount(1, $result['result']);
-        $this->assertEquals($this->policy1->get('name'), $result['result']['policy']['name']);
-        $this->assertEquals($this->policy1->get('content'), $result['result']['policy']['content']);
+        $this->assertEquals($this->policy2->get('name'), $result['result']['policy']['name']);
+        $this->assertEquals($this->policy2->get('content'), $result['result']['policy']['content']);
 
         // Only parent is able to view the child policy version accepted by her child.
         $this->setUser($this->adult);
-        $result = external::get_policy_version($this->policy1->get('id'), $this->child->id);
+        $result = external::get_policy_version($this->policy2->get('id'), $this->child->id);
         $result = \core_external\external_api::clean_returnvalue(external::get_policy_version_returns(), $result);
         $this->assertCount(0, $result['result']);
         $this->assertCount(1, $result['warnings']);
@@ -283,11 +286,16 @@ final class externallib_test extends \core_external\tests\externallib_testcase {
             } else {
                 $this->assertEquals($optionalpolicy->get('name'), $policy['name']);
                 $this->assertEquals(1, $policy['optional']);
-                $this->assertTrue($policy['canaccept']);
-                $this->assertTrue($policy['candecline']);   // Can decline or revoke optional for myself.
-                $this->assertTrue($policy['canrevoke']);
+                $current = $policy['versionid'] == $optionalpolicynew->get('id');
+                $this->assertSame($current, $policy['canaccept']);
+                $this->assertSame($current, $policy['candecline']);
+                $this->assertSame($current, $policy['canrevoke']);
             }
-            $this->assertNotContains('acceptance', $policy);    // Nothing accepted yet.
+            if ($policy['versionid'] == $optionalpolicy->get('id')) {
+                $this->assertEquals(1, $policy['acceptance']['status']);
+            } else {
+                $this->assertArrayNotHasKey('acceptance', $policy);
+            }
         }
 
         // Get other user acceptances.
@@ -356,20 +364,24 @@ final class externallib_test extends \core_external\tests\externallib_testcase {
         $this->assertEquals(1, $policies['policyagreed']);
         $this->assertCount(0, $policies['warnings']);
 
-        // And now accept and old one.
+        // Historical responses are immutable through the acceptance API.
         $ids = [['versionid' => $optionalpolicy->get('id'), 'status' => 1, 'note' => 'I accept for me.']];  // The note will be ignored.
-        $policies = \tool_profilepolicy\external\set_acceptances_status::execute($ids);
-        $policies = \core_external\external_api::clean_returnvalue(
-            \tool_profilepolicy\external\set_acceptances_status::execute_returns(), $policies);
+        try {
+            \tool_profilepolicy\external\set_acceptances_status::execute($ids);
+            $this->fail('A historical response must not be rewritten.');
+        } catch (\moodle_exception $exception) {
+            $this->assertSame('notapplicable', $exception->errorcode);
+        }
 
-        // Retrieve and check all are accepted now.
+        // Current versions are accepted; the genuine earlier decline remains unchanged.
         $policies = \tool_profilepolicy\external\get_user_acceptances::execute();
         $policies = \core_external\external_api::clean_returnvalue(
             \tool_profilepolicy\external\get_user_acceptances::execute_returns(), $policies);
 
         $this->assertCount(3, $policies['policies']);
         foreach ($policies['policies'] as $policy) {
-            $this->assertEquals(1, $policy['acceptance']['status']);    // Check all accepted.
+            $this->assertEquals($policy['versionid'] == $optionalpolicy->get('id') ? 0 : 1,
+                $policy['acceptance']['status']);
             $this->assertEmpty($policy['acceptance']['note']);  // The note was not recorded because it was for itself.
         }
 
@@ -390,7 +402,8 @@ final class externallib_test extends \core_external\tests\externallib_testcase {
             if ($policy['versionid'] == $optionalpolicynew->get('id')) {
                 $this->assertEquals(0, $policy['acceptance']['status']);    // Not accepted.
             } else {
-                $this->assertEquals(1, $policy['acceptance']['status']);    // Accepted.
+                $this->assertEquals($policy['versionid'] == $optionalpolicy->get('id') ? 0 : 1,
+                    $policy['acceptance']['status']);
             }
         }
 

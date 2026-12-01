@@ -200,3 +200,13 @@ function tool_profilepolicy_get_deprecated_icons(): array {
         'tool_profilepolicy/level',
     ];
 }
+
+/**
+ * Add page help in the native Topnav user area.
+ *
+ * @param renderer_base $renderer Native renderer
+ * @return string
+ */
+function tool_profilepolicy_render_navbar_output(renderer_base $renderer): string {
+    return \tool_profilepolicy\local\admin_help::navbar($renderer);
+}

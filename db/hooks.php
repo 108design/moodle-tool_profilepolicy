@@ -26,6 +26,14 @@ defined('MOODLE_INTERNAL') || die();
 
 $callbacks = [
     [
+        'hook' => \core\hook\output\before_http_headers::class,
+        'callback' => [\tool_profilepolicy\local\admin_help::class, 'prepare'],
+    ],
+    [
+        'hook' => \core\hook\output\before_standard_footer_html_generation::class,
+        'callback' => [\tool_profilepolicy\local\admin_help::class, 'footer'],
+    ],
+    [
         'hook' => \core\hook\after_config::class,
         'callback' => [\tool_profilepolicy\targeting::class, 'after_config'],
     ],

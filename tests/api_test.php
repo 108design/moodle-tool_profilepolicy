@@ -352,6 +352,11 @@ final class api_test extends \advanced_testcase {
         $policy3 = helper::add_policy(['optional' => policy_version::AGREEMENT_OPTIONAL])->to_record();
         $policy4 = helper::add_policy(['optional' => policy_version::AGREEMENT_OPTIONAL])->to_record();
 
+        // Only current document versions may receive responses.
+        foreach ([$policy1, $policy2, $policy3, $policy4] as $policy) {
+            api::make_current($policy->id);
+        }
+
         $mixed = [$policy1->id, $policy2->id, $policy3->id, $policy4->id];
         $compulsory = [$policy1->id, $policy2->id];
         $optional = [$policy3->id, $policy4->id];
@@ -427,6 +432,11 @@ final class api_test extends \advanced_testcase {
         $policy2 = helper::add_policy(['optional' => policy_version::AGREEMENT_COMPULSORY])->to_record();
         $policy3 = helper::add_policy(['optional' => policy_version::AGREEMENT_OPTIONAL])->to_record();
         $policy4 = helper::add_policy(['optional' => policy_version::AGREEMENT_OPTIONAL])->to_record();
+
+        // Only current document versions may receive responses.
+        foreach ([$policy1, $policy2, $policy3, $policy4] as $policy) {
+            api::make_current($policy->id);
+        }
 
         $mixed = [$policy1->id, $policy2->id, $policy3->id, $policy4->id];
         $compulsory = [$policy1->id, $policy2->id];
@@ -508,6 +518,9 @@ final class api_test extends \advanced_testcase {
 
         $policy1 = helper::add_policy(['optional' => policy_version::AGREEMENT_COMPULSORY])->to_record();
         $policy2 = helper::add_policy(['optional' => policy_version::AGREEMENT_OPTIONAL])->to_record();
+
+        api::make_current($policy1->id);
+        api::make_current($policy2->id);
 
         $versionids = [$policy1->id, $policy2->id];
 
@@ -744,12 +757,13 @@ final class api_test extends \advanced_testcase {
         $this->assertEquals(0, $DB->count_records('tool_profilepolicy_accept',
             ['userid' => $user1->id, 'policyversionid' => $policy->id]));
 
-        // User has accepted policies.
+        // A core flag alone is not evidence that these documents were accepted.
         $user2 = $this->getDataGenerator()->create_user();
         $DB->set_field('user', 'policyagreed', 1, ['id' => $user2->id]);
         \core\event\user_created::create_from_userid($user2->id)->trigger();
 
-        $this->assertEquals(1, $DB->count_records('tool_profilepolicy_accept',
+        $this->assertEquals(0, $DB->get_field('user', 'policyagreed', ['id' => $user2->id]));
+        $this->assertEquals(0, $DB->count_records('tool_profilepolicy_accept',
             ['userid' => $user2->id, 'policyversionid' => $policy->id]));
     }
 
