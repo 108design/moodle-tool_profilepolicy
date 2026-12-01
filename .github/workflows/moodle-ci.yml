@@ -33,7 +33,7 @@ jobs:
         database: [mariadb]
     services:
       mariadb:
-        image: mariadb:10.11
+        image: mariadb:11.4
         env:
           MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: '1'
           MYSQL_CHARACTER_SET_SERVER: utf8mb4
