@@ -193,7 +193,8 @@ class policy_version extends persistent {
         global $DB;
         $this->check_target();
         $original = $DB->get_record(self::TABLE, ['id' => $this->get('id')], '*', MUST_EXIST);
-        if ((int)$original->targetgroup !== (int)$this->get('targetgroup')
+        if (((int)$original->targetgroup !== (int)$this->get('targetgroup')
+                || (int)$original->audience !== (int)$this->get('audience'))
                 && ($original->archived || $DB->record_exists('tool_profilepolicy',
                     ['currentversionid' => $original->id]))) {
             throw new \moodle_exception('targetminorerror', 'tool_profilepolicy');

@@ -226,10 +226,9 @@ final class api_test extends \advanced_testcase {
         $list = array_map(function ($version) {
             return $version->policyid;
         }, api::list_current_versions(policy_version::AUDIENCE_GUESTS));
-        $this->assertEquals([$policy2->get('policyid'), $policy3->get('policyid')], array_values($list));
+        $this->assertEquals([$policy2->get('policyid')], array_values($list));
         $ids = api::get_current_versions_ids(policy_version::AUDIENCE_GUESTS);
-        $this->assertEquals([$policy2->get('policyid') => $policy2->get('id'),
-            $policy3->get('policyid') => $policy3->get('id')], $ids);
+        $this->assertEquals([$policy2->get('policyid') => $policy2->get('id')], $ids);
     }
 
     /**
@@ -279,7 +278,7 @@ final class api_test extends \advanced_testcase {
         $this->assertTrue(api::can_user_view_policy_version($policy1, null, $officer->id));
         $this->assertTrue(api::can_user_view_policy_version($policy3, null, $manager->id));
 
-        // Current versions are public so that users can decide whether to even register on such a site.
+        // The default audience only includes authenticated accounts.
         api::make_current($policy2->id);
         $policy1 = api::get_policy_version($policy1->id);
         $policy2 = api::get_policy_version($policy2->id);
@@ -287,7 +286,7 @@ final class api_test extends \advanced_testcase {
 
         $this->assertFalse(api::can_user_view_policy_version($policy1, null, $child->id));
         $this->assertTrue(api::can_user_view_policy_version($policy2, null, $child->id));
-        $this->assertTrue(api::can_user_view_policy_version($policy2, null, $CFG->siteguest));
+        $this->assertFalse(api::can_user_view_policy_version($policy2, null, $CFG->siteguest));
         $this->assertFalse(api::can_user_view_policy_version($policy3, null, $child->id));
 
         // Let the parent accept the policy on behalf of her child.

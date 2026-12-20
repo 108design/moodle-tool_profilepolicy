@@ -69,14 +69,8 @@ class page_agreedocs implements renderable, templatable {
     /** @var object User who wants to accept this page. */
     protected $behalfuser = null;
 
-    /** @var boolean True if signup user has agreed to all the policies; false otherwise. */
-    protected $signupuserpolicyagreed = false;
-
     /** @var array Info or error messages to show. */
     protected $messages = [];
-
-    /** @var bool This is an existing user (rather than non-loggedin/guest). */
-    protected $isexistinguser;
 
     /**
      * Prepare the page for rendering.
@@ -95,7 +89,7 @@ class page_agreedocs implements renderable, templatable {
         $this->agreedocs = $agreedocs;
         $this->declinedocs = $declinedocs;
         $this->action = $action;
-        $this->isexistinguser = isloggedin() && !isguestuser();
+        api::can_accept_policies($listdocs, $behalfid, true);
 
         $behalfid = $behalfid ?: $USER->id;
         if ($realuser->id != $behalfid) {
@@ -104,16 +98,6 @@ class page_agreedocs implements renderable, templatable {
         }
 
         $this->policies = api::list_applicable_versions((int)$behalfid);
-
-        if (!$this->isexistinguser) {
-            // During the signup, show compulsory policies only.
-            foreach ($this->policies as $ix => $policyversion) {
-                if ($policyversion->optional == policy_version::AGREEMENT_OPTIONAL) {
-                    unset($this->policies[$ix]);
-                }
-            }
-            $this->policies = array_values($this->policies);
-        }
 
         if (empty($this->behalfid)) {
             $userid = $USER->id;
@@ -134,91 +118,53 @@ class page_agreedocs implements renderable, templatable {
     protected function accept_and_revoke_policies() {
         global $USER;
 
-        if ($this->isexistinguser) {
-            // Existing user.
-            if (!empty($this->action) && confirm_sesskey()) {
-                // The form has been sent, update policies acceptances.
-                $lang = current_language();
-                // Accept / revoke policies.
-                $acceptversionids = [];
-                $declineversionids = [];
+        if (!empty($this->action) && confirm_sesskey()) {
+            // The form has been sent, update policies acceptances.
+            $lang = current_language();
+            // Accept / revoke policies.
+            $acceptversionids = [];
+            $declineversionids = [];
 
-                foreach ($this->policies as $policy) {
-                    if (in_array($policy->id, $this->listdocs)) {
-                        if (in_array($policy->id, $this->agreedocs)) {
-                            $acceptversionids[] = $policy->id;
-                        } else if (in_array($policy->id, $this->declinedocs)) {
-                            $declineversionids[] = $policy->id;
-                        } else {
-                            // If the policy was displayed but not answered, revoke the eventually given acceptance.
-                            // An unanswered new document has no acceptance to revoke.
-                            // Existing compulsory evidence can only be revoked by an authorised officer.
-                            if (api::can_revoke_policies([$policy->id], $this->behalfid)) {
-                                api::revoke_acceptance($policy->id, $this->behalfid);
-                            }
+            foreach ($this->policies as $policy) {
+                if (in_array($policy->id, $this->listdocs)) {
+                    if (in_array($policy->id, $this->agreedocs)) {
+                        $acceptversionids[] = $policy->id;
+                    } else if (in_array($policy->id, $this->declinedocs)) {
+                        $declineversionids[] = $policy->id;
+                    } else {
+                        // If the policy was displayed but not answered, revoke the eventually given acceptance.
+                        // An unanswered new document has no acceptance to revoke.
+                        // Existing compulsory evidence can only be revoked by an authorised officer.
+                        if (api::can_revoke_policies([$policy->id], $this->behalfid)) {
+                            api::revoke_acceptance($policy->id, $this->behalfid);
                         }
                     }
                 }
+            }
 
-                api::accept_policies($acceptversionids, $this->behalfid, null, $lang);
-                api::decline_policies($declineversionids, $this->behalfid, null, $lang);
+            api::accept_policies($acceptversionids, $this->behalfid, null, $lang);
+            api::decline_policies($declineversionids, $this->behalfid, null, $lang);
 
-                // Show a message to let know the user he/she must agree all the policies.
-                if ((count($acceptversionids) + count($declineversionids)) != count($this->policies)) {
-                    $message = (object) [
-                        'type' => 'error',
-                        'text' => get_string('mustagreetocontinue', 'tool_profilepolicy')
-                    ];
-                } else {
-                    $message = (object) [
-                        'type' => 'success',
-                        'text' => get_string('acceptancessavedsucessfully', 'tool_profilepolicy')
-                    ];
-                }
-                $this->messages[] = $message;
-            } else if (!empty($this->policies) && empty($USER->policyagreed)) {
-                // Inform users they must agree to all policies before continuing.
+            // Show a message to let know the user he/she must agree all the policies.
+            if ((count($acceptversionids) + count($declineversionids)) != count($this->policies)) {
                 $message = (object) [
                     'type' => 'error',
                     'text' => get_string('mustagreetocontinue', 'tool_profilepolicy')
                 ];
-                $this->messages[] = $message;
-            }
-        } else {
-            // New user.
-            if (!empty($this->action) && confirm_sesskey()) {
-                $currentpolicyversionids = [];
-                $presignupcache = \cache::make('core', 'presignup');
-                $acceptances = $presignupcache->get('tool_profilepolicy_policyversionidsagreed');
-                if (!$acceptances) {
-                    $acceptances = [];
-                }
-                foreach ($this->policies as $policy) {
-                    $currentpolicyversionids[] = $policy->id;
-                    if (in_array($policy->id, $this->listdocs)) {
-                        if (in_array($policy->id, $this->agreedocs)) {
-                            $acceptances[] = $policy->id;
-                        } else {
-                            $acceptances = array_values(array_diff($acceptances, [$policy->id]));
-                        }
-                    }
-                }
-                // If the user has accepted all the policies, add it to the session to let continue with the signup process.
-                $this->signupuserpolicyagreed = empty(array_diff($currentpolicyversionids, $acceptances));
-                $presignupcache->set('tool_profilepolicy_userpolicyagreed', $this->signupuserpolicyagreed);
-                $presignupcache->set('tool_profilepolicy_policyversionidsagreed', $acceptances);
-            } else if (empty($this->policies)) {
-                // There are no policies to agree to. Update the policyagreed value to avoid show empty consent page.
-                \cache::make('core', 'presignup')->set('tool_profilepolicy_userpolicyagreed', 1);
-            }
-            if (!empty($this->policies) && !$this->signupuserpolicyagreed) {
-                // During the signup process, inform users they must agree to all policies before continuing.
+            } else {
                 $message = (object) [
-                    'type' => 'error',
-                    'text' => get_string('mustagreetocontinue', 'tool_profilepolicy')
+                    'type' => 'success',
+                    'text' => get_string('acceptancessavedsucessfully', 'tool_profilepolicy')
                 ];
-                $this->messages[] = $message;
             }
+            $this->messages[] = $message;
+        } else if (!empty($this->policies) && empty($USER->policyagreed)) {
+            // Inform users they must agree to all policies before continuing.
+            $message = (object) [
+                'type' => 'error',
+                'text' => get_string('mustagreetocontinue', 'tool_profilepolicy')
+            ];
+            $this->messages[] = $message;
         }
     }
 
@@ -234,31 +180,18 @@ class page_agreedocs implements renderable, templatable {
         // Make a list of all policies that the user has not answered yet.
         $allpolicies = $this->policies;
 
-        if ($this->isexistinguser) {
-            $acceptances = api::get_user_acceptances($userid);
-            foreach ($allpolicies as $ix => $policy) {
-                $isaccepted = api::is_user_version_accepted($userid, $policy->id, $acceptances);
-                if ($isaccepted) {
-                    // The user has accepted this policy, do not show it again.
-                    unset($allpolicies[$ix]);
-                } else if ($isaccepted === false && $policy->optional == policy_version::AGREEMENT_OPTIONAL) {
-                    // The user declined this policy but the agreement was optional, do not show it.
-                    unset($allpolicies[$ix]);
-                } else {
-                    // The user has not answered the policy yet, or the agreement is compulsory. Show it.
-                    continue;
-                }
-            }
-
-        } else {
-            $presignupcache = \cache::make('core', 'presignup');
-            $acceptances = $presignupcache->get('tool_profilepolicy_policyversionidsagreed');
-            if ($acceptances) {
-                foreach ($allpolicies as $ix => $policy) {
-                    if (in_array($policy->id, $acceptances)) {
-                        unset($allpolicies[$ix]);
-                    }
-                }
+        $acceptances = api::get_user_acceptances($userid);
+        foreach ($allpolicies as $ix => $policy) {
+            $isaccepted = api::is_user_version_accepted($userid, $policy->id, $acceptances);
+            if ($isaccepted) {
+                // The user has accepted this policy, do not show it again.
+                unset($allpolicies[$ix]);
+            } else if ($isaccepted === false && $policy->optional == policy_version::AGREEMENT_OPTIONAL) {
+                // The user declined this policy but the agreement was optional, do not show it.
+                unset($allpolicies[$ix]);
+            } else {
+                // The user has not answered the policy yet, or the agreement is compulsory. Show it.
+                continue;
             }
         }
 
@@ -269,7 +202,7 @@ class page_agreedocs implements renderable, templatable {
                     if (empty($returnurl)) {
                         $returnurl = (new moodle_url('/admin/tool/profilepolicy/index.php'))->out_as_local_url(false);
                     }
-                    $urlparams = ['versionid' => $policy->id, 'returnurl' => $returnurl];
+                    $urlparams = ['behalfid' => $this->behalfid, 'versionid' => $policy->id, 'returnurl' => $returnurl];
                     redirect(new moodle_url('/admin/tool/profilepolicy/view.php', $urlparams));
                 }
             }
@@ -280,7 +213,7 @@ class page_agreedocs implements renderable, templatable {
             }
 
             $cache = \cache::make('core', 'presignup');
-            $cachekey = 'tool_profilepolicy_viewedpolicies';
+            $cachekey = 'tool_profilepolicy_viewedpolicies_' . $userid;
 
             $viewedpolicies = $cache->get($cachekey) ?: [];
             if (!empty($viewedpolicies)) {
@@ -297,7 +230,7 @@ class page_agreedocs implements renderable, templatable {
                 if (empty($returnurl)) {
                     $returnurl = new moodle_url('/admin/tool/profilepolicy/index.php');
                 }
-                $urlparams = ['versionid' => $policyversionid,
+                $urlparams = ['behalfid' => $this->behalfid, 'versionid' => $policyversionid,
                               'returnurl' => $returnurl,
                               'numpolicy' => count($currentpolicyversionids) - count($pendingpolicies),
                               'totalpolicies' => count($currentpolicyversionids),
@@ -312,30 +245,16 @@ class page_agreedocs implements renderable, templatable {
     }
 
     /**
-     * Redirect to signup page if defined or to $CFG->wwwroot if not.
+     * Return to the requested page or the personal agreement history.
      */
     protected function redirect_to_previous_url() {
         global $SESSION;
 
-        if ($this->isexistinguser) {
-            // Existing user.
-            if (!empty($SESSION->wantsurl)) {
-                $returnurl = $SESSION->wantsurl;
-                unset($SESSION->wantsurl);
-            } else {
-                $returnurl = new moodle_url('/admin/tool/profilepolicy/user.php');
-            }
+        if (!empty($SESSION->wantsurl)) {
+            $returnurl = $SESSION->wantsurl;
+            unset($SESSION->wantsurl);
         } else {
-            // Non-authenticated user.
-            $issignup = \cache::make('core', 'presignup')->get('tool_profilepolicy_issignup');
-            if ($issignup) {
-                // User came here from signup page - redirect back there.
-                $returnurl = new moodle_url('/login/signup.php');
-                \cache::make('core', 'presignup')->set('tool_profilepolicy_issignup', false);
-            } else {
-                // Guests should not be on this page unless it's part of signup - redirect home.
-                $returnurl = new moodle_url('/');
-            }
+            $returnurl = new moodle_url('/admin/tool/profilepolicy/user.php');
         }
 
         redirect($returnurl);
@@ -349,33 +268,13 @@ class page_agreedocs implements renderable, templatable {
     protected function prepare_global_page_access($userid) {
         global $PAGE, $SITE, $USER;
 
-        // Guest users or not logged users (but the users during the signup process) are not allowed to access to this page.
-        $newsignupuser = \cache::make('core', 'presignup')->get('tool_profilepolicy_issignup');
-        if (!$this->isexistinguser && !$newsignupuser) {
-            $this->redirect_to_previous_url();
-        }
-
-        // Check for correct user capabilities.
-        if ($this->isexistinguser) {
-            // For existing users, it's needed to check if they have the capability for accepting policies.
-            api::can_accept_policies($this->listdocs, $this->behalfid, true);
-        } else {
-            // For new users, the behalfid parameter is ignored.
-            if ($this->behalfid) {
-                redirect(new moodle_url('/admin/tool/profilepolicy/index.php'));
-            }
-        }
-
-        // If the current user has the $USER->policyagreed = 1 or $userpolicyagreed = 1
-        // redirect to the return page.
-        $hasagreedsignupuser = !$this->isexistinguser && $this->signupuserpolicyagreed;
         $hasagreedloggeduser = $USER->id == $userid && !empty($USER->policyagreed);
-        if (!is_siteadmin() && ($hasagreedsignupuser || $hasagreedloggeduser)) {
+        if (!is_siteadmin() && $hasagreedloggeduser) {
             $this->redirect_to_previous_url();
         }
 
         $myparams = [];
-        if ($this->isexistinguser && !empty($this->behalfid) && $this->behalfid != $USER->id) {
+        if (!empty($this->behalfid) && $this->behalfid != $USER->id) {
             $myparams['userid'] = $this->behalfid;
         }
         $myurl = new moodle_url('/admin/tool/profilepolicy/index.php', $myparams);
@@ -404,42 +303,35 @@ class page_agreedocs implements renderable, templatable {
         foreach ($this->policies as $policy) {
             // Get a link to display the full policy document.
             $policy->url = new moodle_url('/admin/tool/profilepolicy/view.php',
-                array('policyid' => $policy->policyid, 'returnurl' => qualified_me()));
+                array('policyid' => $policy->policyid, 'behalfid' => $this->behalfid, 'returnurl' => qualified_me()));
             $policyattributes = array('data-action' => 'view',
                                       'data-versionid' => $policy->id,
                                       'data-behalfid' => $this->behalfid);
             $policymodal = html_writer::link($policy->url, $policy->name, $policyattributes);
 
             // Check if this policy version has been agreed or not.
-            if ($this->isexistinguser) {
-                // Existing user.
-                $versionagreed = false;
-                $versiondeclined = false;
-                $acceptances = api::get_user_acceptances($userid);
-                $policy->versionacceptance = api::get_user_version_acceptance($userid, $policy->id, $acceptances);
-                if (!empty($policy->versionacceptance)) {
-                    // The policy version has ever been replied to before. Check if status = 1 to know if still is accepted.
-                    if ($policy->versionacceptance->status) {
-                        $versionagreed = true;
-                    } else {
-                        $versiondeclined = true;
+            $versionagreed = false;
+            $versiondeclined = false;
+            $acceptances = api::get_user_acceptances($userid);
+            $policy->versionacceptance = api::get_user_version_acceptance($userid, $policy->id, $acceptances);
+            if (!empty($policy->versionacceptance)) {
+                // The policy version has ever been replied to before. Check if status = 1 to know if still is accepted.
+                if ($policy->versionacceptance->status) {
+                    $versionagreed = true;
+                } else {
+                    $versiondeclined = true;
+                }
+                if ($versionagreed) {
+                    if ($policy->versionacceptance->lang != $lang) {
+                        // Add a message because this version has been accepted in a different language than the current one.
+                        $policy->versionlangsagreed = get_string('policyversionacceptedinotherlang', 'tool_profilepolicy');
                     }
-                    if ($versionagreed) {
-                        if ($policy->versionacceptance->lang != $lang) {
-                            // Add a message because this version has been accepted in a different language than the current one.
-                            $policy->versionlangsagreed = get_string('policyversionacceptedinotherlang', 'tool_profilepolicy');
-                        }
-                        $usermodified = $policy->versionacceptance->usermodified;
-                        if ($usermodified && $usermodified != $userid && $USER->id == $userid) {
-                            // Add a message because this version has been accepted on behalf of current user.
-                            $policy->versionbehalfsagreed = get_string('policyversionacceptedinbehalf', 'tool_profilepolicy');
-                        }
+                    $usermodified = $policy->versionacceptance->usermodified;
+                    if ($usermodified && $usermodified != $userid && $USER->id == $userid) {
+                        // Add a message because this version has been accepted on behalf of current user.
+                        $policy->versionbehalfsagreed = get_string('policyversionacceptedinbehalf', 'tool_profilepolicy');
                     }
                 }
-            } else {
-                // New user.
-                $versionagreed = in_array($policy->id, $this->agreedocs);
-                $versiondeclined = false;
             }
             $policy->versionagreed = $versionagreed;
             $policy->versiondeclined = $versiondeclined;
@@ -458,7 +350,7 @@ class page_agreedocs implements renderable, templatable {
         global $USER;
 
         $myparams = [];
-        if ($this->isexistinguser && !empty($this->behalfid) && $this->behalfid != $USER->id) {
+        if (!empty($this->behalfid) && $this->behalfid != $USER->id) {
             $myparams['userid'] = $this->behalfid;
         }
         $data = (object) [
@@ -496,9 +388,6 @@ class page_agreedocs implements renderable, templatable {
                         has_capability('moodle/site:viewfullnames', \context_user::instance($this->behalfid)));
             $data->behalfuser = html_writer::link(\context_user::instance($this->behalfid)->get_url(), $userfullname);
         }
-
-        // User can cancel accepting policies only if it is a part of signup.
-        $data->cancancel = !isloggedin() || isguestuser();
 
         return $data;
     }

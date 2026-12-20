@@ -93,7 +93,6 @@ class external extends external_api {
                     'message' => get_string('errorusercantviewpolicyversion', 'tool_profilepolicy')
                 ];
             } else if (!empty($version)) {
-                $version = api::get_policy_version($versionid);
                 $policy['name'] = $version->name;
                 $policy['versionid'] = $versionid;
                 list($policy['content'], $notusedformat) = \core_external\util::format_text(

@@ -166,7 +166,7 @@ class accept_policy extends \moodleform {
         $policies = api::list_policies();
         foreach ($versionids as $versionid) {
             $version = api::get_policy_version($versionid, $policies);
-            if ($version->audience == policy_version::AUDIENCE_GUESTS) {
+            if ($version->audience == policy_version::AUDIENCE_GUESTS || !api::can_user_view_policy_version($version)) {
                 throw new \moodle_exception('errorpolicyversionnotfound', 'tool_profilepolicy');
             }
             $url = new \moodle_url('/admin/tool/profilepolicy/view.php', ['versionid' => $version->id]);

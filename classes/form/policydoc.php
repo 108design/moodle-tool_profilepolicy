@@ -70,6 +70,9 @@ class policydoc extends moodleform {
             $options[$audience] = get_string('policydocaudience'.$audience, 'tool_profilepolicy');
         }
         $mform->addElement('select', 'audience', get_string('policydocaudience', 'tool_profilepolicy'), $options);
+        $mform->addHelpButton('audience', 'policydocaudience', 'tool_profilepolicy');
+        $mform->addElement('html', '<span data-profilepolicy-field-help="audience">'
+            . \tool_profilepolicy\local\admin_help::icon('documents') . '</span>');
         $targets = [0 => get_string('targetcommon', 'tool_profilepolicy')];
         foreach (\tool_profilepolicy\rules::all() as $id => $rule) {
             $targets[$id] = $rule->name;
@@ -163,7 +166,8 @@ class policydoc extends moodleform {
         }
         if (!empty($data['minorchange']) && !empty($data['id'])) {
             $original = new policy_version($data['id']);
-            if ((int)$original->get('targetgroup') !== (int)$data['targetgroup']) {
+            if ((int)$original->get('targetgroup') !== (int)$data['targetgroup']
+                    || (int)$original->get('audience') !== (int)$data['audience']) {
                 $errors['minorchange'] = get_string('targetminorerror', 'tool_profilepolicy');
             }
         }

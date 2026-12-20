@@ -63,10 +63,9 @@ class guestconsent implements renderable, templatable {
                 $data->returnurl = $returnurl;
             }
         }
-        $data->returnurl = urlencode($data->returnurl);
+        $data->returnurl = urlencode($data->returnurl ?? '');
 
-        $policies = \tool_profilepolicy\targeting::filter(
-            api::list_current_versions(policy_version::AUDIENCE_GUESTS), 0);
+        $policies = api::list_current_versions(policy_version::AUDIENCE_GUESTS);
         $data->policies = array_values($policies);
         $data->haspolicies = !empty($policies);
 

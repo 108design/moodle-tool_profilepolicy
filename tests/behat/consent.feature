@@ -1,8 +1,8 @@
 @tool @tool_profilepolicy
-Feature: User must accept policy managed by this plugin when logging in and signing up
+Feature: Assigned policies are shown after login
   In order to record user agreement to use the site
   As a user
-  I need to be able to accept site policy during sign up
+  I need to read my assigned policies when I sign in
 
   Background:
     Given the following config values are set as admin:
@@ -70,7 +70,7 @@ Feature: User must accept policy managed by this plugin when logging in and sign
     And I open my profile in edit mode
     And the field "First name" matches value "User1"
 
-  Scenario: Accept policy on sign up, one policy
+  Scenario: Private versions stay hidden during sign-up
     Given the following config values are set as admin:
       | registerauth    | email |
       | passwordpolicy  | 0     |
@@ -82,42 +82,12 @@ Feature: User must accept policy managed by this plugin when logging in and sign
       | P1     | This site policy |          | full text3 | short text3 | draft    |
     And I am on homepage
     When I click on "Sign up" "link"
-    Then I should see "This site policy" in the "region-main" "region"
-    And I should see "short text2"
-    And I should see "full text2"
-    And I press "Next"
-    And I should see "Please agree to the following policies:"
-    And I should see "This site policy" in the "region-main" "region"
-    And I should see "short text2"
+    Then I should see "Create my new account"
+    And I should not see "This site policy"
     And I should not see "full text2"
-    And I set the field "I agree to the This site policy." to "1"
-    And I press "Next"
-    And I should not see "I understand and agree"
-    And I set the following fields to these values:
-      | Username      | user1                 |
-      | Password      | user1                 |
-      | Email address | user1@example.com |
-      | Email (again) | user1@example.com |
-      | First name    | User1                 |
-      | Last name     | L1                    |
-    And I press "Create my new account"
-    And I should see "Confirm your account"
-    And I should see "An email should have been sent to your address at user1@example.com"
-    And I confirm email for "user1"
-    And I should see "Thanks, User1 L1"
-    And I should see "Your registration has been confirmed"
-    And I open my profile in edit mode
-    And the field "First name" matches value "User1"
-    And I log out
-    # Confirm that user can login and browse the site.
-    And I log in as "user1"
-    And I follow "Profile" in the user menu
-    # User can see his own agreements in the profile.
-    And I follow "Policies and agreements"
-    And "Accepted" "text" should exist in the "This site policy" "table_row"
-    And I log out
+    And I should not see "short text2"
 
-  Scenario: Accept policy on sign up, multiple policies
+  Scenario: Only guest documents are public before registration
     Given the following config values are set as admin:
       | registerauth    | email |
       | passwordpolicy  | 0     |
@@ -129,55 +99,11 @@ Feature: User must accept policy managed by this plugin when logging in and sign
       | This guests policy  | 0    |          | full text4 | short text4 | active   | guest    |
     And I am on homepage
     When I click on "Sign up" "link"
-    Then I should see "This site policy" in the "region-main" "region"
-    And I should see "short text2"
-    And I should see "full text2"
-    And I press "Next"
-    And I should see "This privacy policy" in the "region-main" "region"
-    And I should see "short text3"
-    And I should see "full text3"
-    And I press "Next"
-    And I should see "Please agree to the following policies:"
-    And I should see "This site policy" in the "region-main" "region"
-    And I should see "short text2"
-    And I should not see "full text2"
-    And I should see "This privacy policy" in the "region-main" "region"
-    And I should see "short text3"
-    And I should not see "full text3"
-    And I should not see "This guests policy" in the "region-main" "region"
-    And I should not see "short text4"
-    And I should not see "full text4"
-    And I set the field "I agree to the This site policy." to "1"
-    And I set the field "I agree to the This privacy policy." to "1"
-    And I press "Next"
-    And I should not see "I understand and agree"
-    And I set the following fields to these values:
-      | Username      | user1                 |
-      | Password      | user1                 |
-      | Email address | user1@example.com |
-      | Email (again) | user1@example.com |
-      | First name    | User1                 |
-      | Last name     | L1                    |
-    And I press "Create my new account"
-    And I should see "Confirm your account"
-    And I should see "An email should have been sent to your address at user1@example.com"
-    And I confirm email for "user1"
-    And I should see "Thanks, User1 L1"
-    And I should see "Your registration has been confirmed"
-    And I open my profile in edit mode
-    And the field "First name" matches value "User1"
-    And I log out
-    # Confirm that user can login and browse the site.
-    And I log in as "user1"
-    And I follow "Profile" in the user menu
-    # User can see his own agreements in the profile.
-    And I follow "Policies and agreements"
-    And "Accepted" "text" should exist in the "This site policy" "table_row"
-    And "Accepted" "text" should exist in the "This privacy policy" "table_row"
-    And I should not see "This guests policy"
-    And I log out
+    Then I should see "Create my new account"
+    And I should not see "This site policy"
+    And I should not see "This privacy policy"
 
-  Scenario: Accept policy on sign up and age verification
+  Scenario: Age verification does not expose private documents
     Given the following config values are set as admin:
       | registerauth    | email |
       | passwordpolicy  | 0     |
@@ -192,70 +118,10 @@ Feature: User must accept policy managed by this plugin when logging in and sign
     And I set the field "What is your age?" to "16"
     And I set the field "In which country do you live?" to "DZ"
     And I press "Proceed"
-    And I should see "This site policy"
-    And I should see "short text2"
-    And I should see "full text2"
-    And I press "Next"
-    And I should see "Please agree to the following policies:"
-    And I should see "This site policy"
-    And I should see "short text2"
+    Then I should see "Create my new account"
+    And I should not see "This site policy"
+    And I should not see "short text2"
     And I should not see "full text2"
-    And I set the field "I agree to the This site policy." to "1"
-    And I press "Next"
-    And I should not see "I understand and agree"
-    And I set the following fields to these values:
-      | Username      | user1                 |
-      | Password      | user1                 |
-      | Email address | user1@example.com |
-      | Email (again) | user1@example.com |
-      | First name    | User1                 |
-      | Last name     | L1                    |
-    And I press "Create my new account"
-    And I should see "Confirm your account"
-    And I should see "An email should have been sent to your address at user1@example.com"
-    And I confirm email for "user1"
-    And I should see "Thanks, User1 L1"
-    And I should see "Your registration has been confirmed"
-    And I open my profile in edit mode
-    And the field "First name" matches value "User1"
-    And I log out
-    # Confirm that user can login and browse the site.
-    And I log in as "user1"
-    And I follow "Profile" in the user menu
-    # User can see his own agreements in the profile.
-    And I follow "Policies and agreements"
-    And "Accepted" "text" should exist in the "This site policy" "table_row"
-    And I log out
-
-  Scenario: Accept policy on sign up, do not accept all policies
-    Given the following config values are set as admin:
-      | registerauth    | email |
-      | passwordpolicy  | 0     |
-      | sitepolicyhandler | tool_profilepolicy |
-    And the following profile policies exist:
-      | Name                | Type | Revision | Content    | Summary     | Status   | Audience |
-      | This site policy    | 0    |          | full text2 | short text2 | active   | all      |
-      | This privacy policy | 1    |          | full text3 | short text3 | active   | loggedin |
-    And I am on homepage
-    And I click on "Sign up" "link"
-    And I should see "This site policy"
-    And I press "Next"
-    And I should see "This privacy policy"
-    And I press "Next"
-    And I should see "Please agree to the following policies:"
-    And I should see "This site policy"
-    And I should see "This privacy policy"
-    # Confirm that a notification is displayed if none of the policies are accepted.
-    When I set the field "I agree to the This site policy." to "0"
-    And I set the field "I agree to the This privacy policy." to "0"
-    And I press "Next"
-    Then I should see "Please agree to the following policies:"
-    And I should see "Before continuing you need to acknowledge all these policies."
-    # Confirm that a notification is displayed if only some policies are accepted.
-    When I set the field "I agree to the This site policy." to "1"
-    And I set the field "I agree to the This privacy policy." to "0"
-    Then I should see "Please agree to the following policies:"
-    And I should see "Before continuing you need to acknowledge all these policies."
 
   Scenario: Accept policy on login, do not accept all policies
     Given the following config values are set as admin:
@@ -461,14 +327,9 @@ Feature: User must accept policy managed by this plugin when logging in and sign
     Then I should see "If you continue browsing this website, you agree to our policies"
     # Confirm when navigating, the pop-up policies are displayed.
     When I am on the "My courses" page
-    Then I should see "If you continue browsing this website, you agree to our policies"
-    And I should see "This site policy"
+    Then I should not see "This site policy"
     And I should see "This guests policy"
     And I should not see "This privacy policy"
-    # Confirm when clicking on the policy links, the policy content is displayed.
-    When I click on "This site policy" "link"
-    Then I should see "full text2"
-    And I click on "Close" "button" in the "This site policy" "dialogue"
     And I should not see "full text2"
     When I click on "This guests policy" "link"
     Then I should see "full text4"
@@ -477,75 +338,6 @@ Feature: User must accept policy managed by this plugin when logging in and sign
     # Confirm when agreeing to policies the pop-up is no longer displayed.
     When I follow "Continue"
     Then I should not see "If you continue browsing this website, you agree to our policies"
-
-  Scenario: Accept policy on sign up, after completing sign up attempt to create another account
-    Given the following config values are set as admin:
-      | registerauth    | email |
-      | passwordpolicy  | 0     |
-      | sitepolicyhandler | tool_profilepolicy |
-    Given the following profile policies exist:
-      | Name                | Type | Revision | Content    | Summary     | Status   | Audience |
-      | This site policy    | 0    |          | full text2 | short text2 | active   | all      |
-      | This privacy policy | 1    |          | full text3 | short text3 | active   | loggedin |
-      | This guests policy  | 0    |          | full text4 | short text4 | active   | guest    |
-    And I am on homepage
-    When I click on "Sign up" "link"
-    Then I should see "This site policy" in the "region-main" "region"
-    And I should see "short text2"
-    And I should see "full text2"
-    When I press "Next"
-    Then I should see "This privacy policy" in the "region-main" "region"
-    And I should see "short text3"
-    And I should see "full text3"
-    When I press "Next"
-    Then I should see "Please agree to the following policies:"
-    And I should see "This site policy" in the "region-main" "region"
-    And I should see "short text2"
-    And I should see "This privacy policy" in the "region-main" "region"
-    And I should see "short text3"
-    And I should not see "This guests policy" in the "region-main" "region"
-    And I should not see "short text4"
-    And I set the field "I agree to the This site policy." to "1"
-    And I set the field "I agree to the This privacy policy." to "1"
-    When I press "Next"
-    Then I should not see "I understand and agree"
-    And I should see "New account"
-    And I set the following fields to these values:
-      | Username      | user1                 |
-      | Password      | user1                 |
-      | Email address | user1@example.com |
-      | Email (again) | user1@example.com |
-      | First name    | User1                 |
-      | Last name     | L1                    |
-    When I press "Create my new account"
-    Then I should see "Confirm your account"
-    And I should see "An email should have been sent to your address at user1@example.com"
-    And I follow "Log in"
-    When I click on "Sign up" "link"
-    # Confirm that the user can view and accept policies when attempting to create another account.
-    Then I should see "This site policy" in the "region-main" "region"
-    And I should see "short text2"
-    And I should see "full text2"
-    When I press "Next"
-    Then I should see "This privacy policy" in the "region-main" "region"
-    And I should see "short text3"
-    And I should see "full text3"
-    When I press "Next"
-    Then I should see "Please agree to the following policies:"
-    And I should see "This site policy" in the "region-main" "region"
-    And I should see "short text2"
-    And I should not see "full text2"
-    And I should see "This privacy policy" in the "region-main" "region"
-    And I should see "short text3"
-    And I should not see "full text3"
-    And I should not see "This guests policy" in the "region-main" "region"
-    And I should not see "short text4"
-    And I should not see "full text4"
-    And I set the field "I agree to the This site policy." to "1"
-    And I set the field "I agree to the This privacy policy." to "1"
-    When I press "Next"
-    Then I should not see "I understand and agree"
-    And I should see "New account"
 
   Scenario: Accept policy while being logged in as another user
     Given the following config values are set as admin:
@@ -604,7 +396,7 @@ Feature: User must accept policy managed by this plugin when logging in and sign
     And I should see "No permission to agree to the policies on behalf of this user."
     And I should see "Sorry, you do not have the required permission to agree to the following policies on behalf of User 1"
 
-  Scenario: Accept policy on sign up as a guest, one policy
+  Scenario: Signing up from a guest session keeps private documents hidden
     Given the following config values are set as admin:
       | registerauth    | email |
       | passwordpolicy  | 0     |
@@ -621,111 +413,10 @@ Feature: User must accept policy managed by this plugin when logging in and sign
     # Now sign up
     And I follow "Log in"
     When I click on "Sign up" "link"
-    Then I should see "This site policy"
-    And I should see "short text2"
-    And I should see "full text2"
-    And I press "Next"
-    And I should see "Please agree to the following policies:"
-    And I should see "This site policy"
-    And I should see "short text2"
+    Then I should see "Create my new account"
+    And I should not see "This site policy"
     And I should not see "full text2"
-    And I set the field "I agree to the This site policy." to "1"
-    And I press "Next"
-    And I should not see "I understand and agree"
-    And I set the following fields to these values:
-      | Username      | user1                 |
-      | Password      | user1                 |
-      | Email address | user1@example.com |
-      | Email (again) | user1@example.com |
-      | First name    | User1                 |
-      | Last name     | L1                    |
-    And I press "Create my new account"
-    And I should see "Confirm your account"
-    And I should see "An email should have been sent to your address at user1@example.com"
-    And I confirm email for "user1"
-    And I should see "Thanks, User1 L1"
-    And I should see "Your registration has been confirmed"
-    And I open my profile in edit mode
-    And the field "First name" matches value "User1"
-    And I log out
-    # Confirm that user can login and browse the site.
-    And I log in as "user1"
-    And I follow "Profile" in the user menu
-    # User can see his own agreements in the profile.
-    And I follow "Policies and agreements"
-    And "Accepted" "text" should exist in the "This site policy" "table_row"
-    And I log out
-
-  Scenario: Accepting policies on sign up, multiple policies with different style of giving ageement.
-    Given the following config values are set as admin:
-      | registerauth      | email       |
-      | passwordpolicy    | 0           |
-      | sitepolicyhandler | tool_profilepolicy |
-    And the following profile policies exist:
-      | name                          | summary                   | content             | agreementstyle  |
-      | Privacy policy                | We scan your thoughts     | Here goes content.  | 0               |
-      | Digital maturity declaration  | You declare be old enough | Here goes content.  | 1               |
-      | Cookies policy                | We eat cookies, srsly     | Here goes content.  | 0               |
-      | Terms of Service              | We teach, you learn       | Here goes content.  | 1               |
-    And I am on homepage
-    When I click on "Sign up" "link"
-    # The first policy with the agreement style "on its own page" must be accepted first.
-    Then I should see "Digital maturity declaration" in the "region-main" "region"
-    And I should see "You declare be old enough"
-    And I should see "Here goes content."
-    And I press "I agree to the Digital maturity declaration."
-    # The second policy with the agreement style "on its own page" must be accepted now.
-    And I should see "Terms of Service" in the "region-main" "region"
-    And I should see "We teach, you learn"
-    And I should see "Here goes content."
-    And I press "I agree to the Terms of Service."
-    # Only now we see the remaining consent page policies.
-    And I should see "Policy 1 out of 2"
-    And I should see "Privacy policy" in the "region-main" "region"
-    And I should see "We scan your thoughts"
-    And I should see "Here goes content."
-    And I press "Next"
-    And I should see "Policy 2 out of 2"
-    And I should see "Cookies policy" in the "region-main" "region"
-    And I should see "We eat cookies, srsly"
-    And I should see "Here goes content."
-    And I press "Next"
-    And I should see "Please agree to the following policies:"
-    And I should see "Privacy policy"
-    And I should see "Cookies policy"
-    And I should not see "Digital maturity declaration" in the "region-main" "region"
-    And I should not see "Terms of Service" in the "region-main" "region"
-    And I should not see "Here goes content."
-    And I set the field "I agree to the Privacy policy." to "1"
-    And I set the field "I agree to the Cookies policy." to "1"
-    And I press "Next"
-    And I should see "New account"
-    And I set the following fields to these values:
-      | Username      | user1                 |
-      | Password      | user1                 |
-      | Email address | user1@example.com |
-      | Email (again) | user1@example.com |
-      | First name    | User1                 |
-      | Last name     | L1                    |
-    And I press "Create my new account"
-    And I should see "Confirm your account"
-    And I should see "An email should have been sent to your address at user1@example.com"
-    And I confirm email for "user1"
-    And I should see "Thanks, User1 L1"
-    And I should see "Your registration has been confirmed"
-    And I open my profile in edit mode
-    And the field "First name" matches value "User1"
-    And I log out
-    # Confirm that user can login and browse the site.
-    And I log in as "user1"
-    And I follow "Profile" in the user menu
-    # User can see his own agreements in the profile.
-    And I follow "Policies and agreements"
-    And "Accepted" "text" should exist in the "Privacy policy" "table_row"
-    And "Accepted" "text" should exist in the "Cookies policy" "table_row"
-    And "Accepted" "text" should exist in the "Terms of Service" "table_row"
-    And "Accepted" "text" should exist in the "Digital maturity declaration" "table_row"
-    And I log out
+    And I should not see "short text2"
 
   Scenario: Accepting policies on login, multiple policies with different style of giving ageement.
     Given the following config values are set as admin:
@@ -817,53 +508,4 @@ Feature: User must accept policy managed by this plugin when logging in and sign
     And "Accepted" "text" should exist in the "Terms of Service" "table_row"
     And "Accepted" "text" should exist in the "Digital maturity declaration" "table_row"
     And "Cookies policy" "table_row" should not exist
-    And I log out
-
-  Scenario: Accepting policies on sign up, policies to be accepted on their own page.
-    Given the following config values are set as admin:
-      | registerauth      | email       |
-      | passwordpolicy    | 0           |
-      | sitepolicyhandler | tool_profilepolicy |
-    And the following profile policies exist:
-      | name                          | summary                   | content             | agreementstyle  | audience  |
-      | Privacy policy                | We scan your thoughts     | Here goes content.  | 1               | guest     |
-      | Digital maturity declaration  | You declare be old enough | Here goes content.  | 1               | all       |
-      | Cookies policy                | We eat cookies, srsly     | Here goes content.  | 1               | loggedin  |
-      | Terms of Service              | We teach, you learn       | Here goes content.  | 1               | guest     |
-    And I am on homepage
-    When I click on "Sign up" "link"
-    # All the policies to be displayed one by one with a button to accept each of them prior seeing the next.
-    Then I should see "Digital maturity declaration" in the "region-main" "region"
-    And I should see "You declare be old enough"
-    And I should see "Here goes content."
-    And I press "I agree to the Digital maturity declaration."
-    And I should see "Cookies policy" in the "region-main" "region"
-    And I should see "We eat cookies, srsly"
-    And I press "I agree to the Cookies policy."
-    And I should see "New account"
-    And I set the following fields to these values:
-      | Username      | user1                 |
-      | Password      | user1                 |
-      | Email address | user1@example.com |
-      | Email (again) | user1@example.com |
-      | First name    | User1                 |
-      | Last name     | L1                    |
-    And I press "Create my new account"
-    And I should see "Confirm your account"
-    And I should see "An email should have been sent to your address at user1@example.com"
-    And I confirm email for "user1"
-    And I should see "Thanks, User1 L1"
-    And I should see "Your registration has been confirmed"
-    And I open my profile in edit mode
-    And the field "First name" matches value "User1"
-    And I log out
-    # Confirm that user can login and browse the site.
-    And I log in as "user1"
-    And I follow "Profile" in the user menu
-    # User can see his own agreements in the profile.
-    And I follow "Policies and agreements"
-    And "Accepted" "text" should exist in the "Digital maturity declaration" "table_row"
-    And "Accepted" "text" should exist in the "Cookies policy" "table_row"
-    And "Privacy policy" "table_row" should not exist
-    And "Terms of Service" "table_row" should not exist
     And I log out

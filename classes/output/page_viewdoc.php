@@ -118,6 +118,10 @@ class page_viewdoc implements renderable, templatable {
     protected function prepare_global_page_access() {
         global $CFG, $PAGE, $SITE, $USER;
 
+        if (!api::can_user_view_policy_version($this->policy, $this->behalfid)) {
+            throw new moodle_exception('errorusercantviewpolicyversion', 'tool_profilepolicy');
+        }
+        $PAGE->set_cacheable(false);
         $myurl = new moodle_url('/admin/tool/profilepolicy/view.php', [
             'policyid' => $this->policy->policyid,
             'versionid' => $this->policy->id,
@@ -147,10 +151,6 @@ class page_viewdoc implements renderable, templatable {
             $PAGE->navbar->add(get_string('policiesagreements', 'tool_profilepolicy'), new moodle_url('/admin/tool/profilepolicy/index.php'));
             $PAGE->navbar->add(format_string($this->policy->name));
         }
-
-        if (!api::can_user_view_policy_version($this->policy, $this->behalfid)) {
-            throw new moodle_exception('accessdenied', 'tool_profilepolicy');
-        }
     }
 
     /**
@@ -175,9 +175,10 @@ class page_viewdoc implements renderable, templatable {
 
         if ($this->policy->agreementstyle == policy_version::AGREEMENTSTYLE_OWNPAGE
                 && api::can_accept_policies([$this->policy->id], $this->behalfid)) {
-            if (!api::is_user_version_accepted($USER->id, $this->policy->id)) {
+            if (!api::is_user_version_accepted($this->behalfid ?: $USER->id, $this->policy->id)) {
                 unset($data->returnurl);
                 $data->accepturl = (new moodle_url('/admin/tool/profilepolicy/index.php', [
+                    'userid' => $this->behalfid,
                     'listdoc[]' => $this->policy->id,
                     'status'.$this->policy->id => 1,
                     'submit' => 'accept',
@@ -185,6 +186,7 @@ class page_viewdoc implements renderable, templatable {
                 ]))->out(false);
                 if ($this->policy->optional == policy_version::AGREEMENT_OPTIONAL) {
                     $data->declineurl = (new moodle_url('/admin/tool/profilepolicy/index.php', [
+                        'userid' => $this->behalfid,
                         'listdoc[]' => $this->policy->id,
                         'status'.$this->policy->id => 0,
                         'submit' => 'decline',

@@ -72,7 +72,7 @@ class page_viewalldoc implements renderable, templatable {
      *
      */
     protected function prepare_policies() {
-        $this->policies = api::list_current_versions();
+        $this->policies = api::visible_versions();
     }
 
     /**
@@ -90,6 +90,7 @@ class page_viewalldoc implements renderable, templatable {
 
         $PAGE->set_context(context_system::instance());
         $PAGE->set_pagelayout('popup');
+        $PAGE->set_cacheable(false);
         $PAGE->set_url($myurl);
         $PAGE->set_heading($SITE->fullname);
         $PAGE->set_title(get_string('policiesagreements', 'tool_profilepolicy'));

@@ -91,6 +91,7 @@ class acceptances implements renderable, templatable {
                 $returnurl = new moodle_url('/admin/tool/profilepolicy/user.php', ['userid' => $this->userid]);
                 $version->viewurl = (new moodle_url('/admin/tool/profilepolicy/view.php', [
                     'policyid' => $policy->id,
+                    'behalfid' => $this->userid,
                     'versionid' => $version->id,
                     'returnurl' => $returnurl->out(false),
                 ]))->out(false);

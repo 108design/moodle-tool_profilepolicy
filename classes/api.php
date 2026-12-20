@@ -38,7 +38,7 @@ class api {
     /**
      * Return current (active) policies versions.
      *
-     * @param array $audience If defined, filter against the given audience (AUDIENCE_ALL always included)
+     * @param array $audience If defined, filter against the given audience (legacy All means authenticated users)
      * @return array of stdClass - exported {@link tool_profilepolicy\policy_version_exporter} instances
      */
     public static function list_current_versions($audience = null) {
@@ -49,7 +49,7 @@ class api {
             if (empty($policy->currentversion)) {
                 continue;
             }
-            if ($audience && !in_array($policy->currentversion->audience, [policy_version::AUDIENCE_ALL, $audience])) {
+            if ($audience && !self::matches_audience($policy->currentversion, $audience)) {
                 continue;
             }
             $current[] = $policy->currentversion;
@@ -58,15 +58,63 @@ class api {
         return $current;
     }
 
+    /** Legacy "All" was the default, so it is never evidence of explicit guest access. */
+    private static function matches_audience(object $version, int $audience): bool {
+        if ($audience === policy_version::AUDIENCE_GUESTS) {
+            return (int)$version->audience === policy_version::AUDIENCE_GUESTS
+                && (int)$version->targetgroup === targeting::COMMON;
+        }
+        return in_array((int)$version->audience, [policy_version::AUDIENCE_ALL, policy_version::AUDIENCE_LOGGEDIN], true);
+    }
+
+    /** Personal overview. Historical evidence and representation belong on the relevant profile. */
+    public static function visible_versions(): array {
+        global $USER;
+        if (!isloggedin() || isguestuser()) {
+            return self::list_current_versions(policy_version::AUDIENCE_GUESTS);
+        }
+        if (self::can_review_all($USER->id)) {
+            return self::list_current_versions();
+        }
+        return self::list_applicable_versions($USER->id);
+    }
+
+    /** Check footer visibility without exporting or formatting documents on every Moodle page. */
+    public static function has_visible_versions(): bool {
+        global $DB, $USER;
+        $guest = !isloggedin() || isguestuser();
+        $review = !$guest && self::can_review_all($USER->id);
+        $groups = null;
+        $sql = "SELECT v.id, v.audience, v.targetgroup
+                  FROM {tool_profilepolicy} d
+                  JOIN {tool_profilepolicy_versions} v ON v.id = d.currentversionid AND v.policyid = d.id";
+        foreach ($DB->get_records_sql($sql) as $version) {
+            if ($review || ($guest && self::matches_audience($version, policy_version::AUDIENCE_GUESTS))) {
+                return true;
+            }
+            if (!$guest && self::matches_audience($version, policy_version::AUDIENCE_LOGGEDIN)) {
+                $groups ??= targeting::groups($USER->id);
+                if (in_array((int)$version->targetgroup, $groups, true)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     /** Return the current versions applicable to the selected authenticated user. */
     public static function list_applicable_versions(int $userid): array {
+        global $CFG;
+        if ($userid <= 0 || $userid == $CFG->siteguest) {
+            return [];
+        }
         return targeting::filter(static::list_current_versions(policy_version::AUDIENCE_LOGGEDIN), $userid);
     }
 
     /**
      * Checks if there are any current policies defined and returns their ids only
      *
-     * @param array $audience If defined, filter against the given audience (AUDIENCE_ALL always included)
+     * @param array $audience If defined, filter against the given audience (legacy All means authenticated users)
      * @return array of version ids indexed by policies ids
      */
     public static function get_current_versions_ids($audience = null) {
@@ -76,7 +124,10 @@ class api {
              LEFT JOIN {tool_profilepolicy_versions} v ON v.policyid = d.id
              WHERE d.currentversionid = v.id";
         $params = [];
-        if ($audience) {
+        if ($audience == policy_version::AUDIENCE_GUESTS) {
+            $sql .= " AND v.audience = ? AND v.targetgroup = ?";
+            $params = [$audience, targeting::COMMON];
+        } else if ($audience) {
             $sql .= " AND v.audience IN (?, ?)";
             $params = [$audience, policy_version::AUDIENCE_ALL];
         }
@@ -265,56 +316,61 @@ class api {
      * @return bool
      */
     public static function can_user_view_policy_version($policy, $behalfid = null, $userid = null) {
-        global $USER;
+        global $CFG, $USER;
+        $userid = (int)($userid ?? $USER->id);
+        if ($userid <= 0 || $userid == $CFG->siteguest) {
+            return !$behalfid && $policy->status == policy_version::STATUS_ACTIVE
+                && self::matches_audience($policy, policy_version::AUDIENCE_GUESTS);
+        }
 
-        if ($policy->status == policy_version::STATUS_ACTIVE) {
+        if (self::can_review_all($userid)) {
             return true;
         }
 
-        if (empty($userid)) {
-            $userid = $USER->id;
-        }
-
-        // Check if the user is viewing the policy on someone else's behalf.
-        // Typical scenario is a parent viewing the policy on behalf of her child.
-        if ($behalfid > 0) {
-            $behalfcontext = context_user::instance($behalfid);
-
-            if ($behalfid != $userid && !has_capability('tool/profilepolicy:acceptbehalf', $behalfcontext, $userid)) {
+        // A representative never inherits the represented person's administrative or delegated rights.
+        if ($behalfid && $behalfid != $userid) {
+            if ($behalfid < 0 || $behalfid == $CFG->siteguest) {
                 return false;
             }
-
-            // Check that the other user (e.g. the child) has access to the policy.
-            // Pass a negative third parameter to avoid eventual endless loop.
-            // We do not support grand-parent relations.
-            return static::can_user_view_policy_version($policy, -1, $behalfid);
+            $context = context_user::instance($behalfid);
+            return (has_capability('tool/profilepolicy:acceptbehalf', $context, $userid)
+                    || has_capability('tool/profilepolicy:viewacceptances', $context, $userid))
+                && self::can_read_personal_version($policy, $behalfid);
         }
 
-        // Users who can manage policies, can see all versions.
-        if (has_capability('tool/profilepolicy:managedocs', context_system::instance(), $userid)) {
+        if (self::can_read_personal_version($policy, $userid)) {
             return true;
         }
-
-        // User who can see all acceptances, must be also allowed to see what was accepted.
-        if (has_capability('tool/profilepolicy:viewacceptances', context_system::instance(), $userid)) {
-            return true;
-        }
-
-        // Users have access to all the policies they have ever accepted/declined.
-        if (static::is_user_version_accepted($userid, $policy->id) !== null) {
-            return true;
-        }
-
-        // Check if the user could get access through some of her minors.
-        if ($behalfid === null) {
-            foreach (static::get_user_minors($userid) as $minor) {
-                if (static::can_user_view_policy_version($policy, $minor->id, $userid)) {
+        // Embedded files and ordinary links have no behalf parameter. Check direct relationships only.
+        if (!$behalfid) {
+            foreach (self::get_user_minors($userid) as $minor) {
+                if ($minor->id != $userid && $minor->id != $CFG->siteguest
+                        && self::can_read_personal_version($policy, $minor->id)) {
                     return true;
                 }
             }
         }
-
         return false;
+    }
+
+    /** System-level document management and reporting require access to all versions. */
+    private static function can_review_all(int $userid): bool {
+        $context = context_system::instance();
+        return has_capability('tool/profilepolicy:managedocs', $context, $userid)
+            || has_capability('tool/profilepolicy:viewacceptances', $context, $userid);
+    }
+
+    /** A recorded response gives access only to that exact version, including a declined response. */
+    private static function can_read_personal_version(object $policy, int $userid): bool {
+        if ($policy->status == policy_version::STATUS_DRAFT) {
+            return false;
+        }
+        if ($policy->status == policy_version::STATUS_ACTIVE
+                && self::matches_audience($policy, policy_version::AUDIENCE_LOGGEDIN)
+                && targeting::applies($policy, $userid)) {
+            return true;
+        }
+        return self::is_user_version_accepted($userid, $policy->id) !== null;
     }
 
     /**
@@ -739,6 +795,17 @@ class api {
      * @return array array with the same structure that list_policies() returns with additional attribute acceptance for versions
      */
     public static function get_policies_with_acceptances($userid) {
+        global $CFG, $USER;
+        if (!isloggedin() || isguestuser() || $userid <= 0 || $userid == $CFG->siteguest) {
+            return [];
+        }
+        if ($userid != $USER->id) {
+            $context = context_user::instance($userid);
+            if (!has_capability('tool/profilepolicy:acceptbehalf', $context)
+                    && !has_capability('tool/profilepolicy:viewacceptances', $context)) {
+                return [];
+            }
+        }
         // Get the list of policies and versions that current user is able to see
         // and the respective acceptance records for the selected user.
         $policies = static::list_policies();
@@ -746,7 +813,7 @@ class api {
         $ret = [];
         foreach ($policies as $policy) {
             $versions = [];
-            if ($policy->currentversion && $policy->currentversion->audience != policy_version::AUDIENCE_GUESTS
+            if ($policy->currentversion && self::matches_audience($policy->currentversion, policy_version::AUDIENCE_LOGGEDIN)
                     && (targeting::applies($policy->currentversion, $userid)
                         || isset($acceptances[$policy->currentversion->id]))) {
                 if (isset($acceptances[$policy->currentversion->id])) {

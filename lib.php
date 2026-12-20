@@ -72,26 +72,6 @@ function tool_profilepolicy_myprofile_navigation(tree $tree, $user, $iscurrentus
 }
 
 /**
- * Hooks redirection to policy acceptance pages before sign up.
- */
-function tool_profilepolicy_pre_signup_requests() {
-    global $CFG;
-
-    // Do nothing if we are not set as the site policies handler.
-    if (empty($CFG->sitepolicyhandler) || $CFG->sitepolicyhandler !== 'tool_profilepolicy') {
-        return;
-    }
-
-    $policies = api::get_current_versions_ids(policy_version::AUDIENCE_LOGGEDIN);
-    $userpolicyagreed = cache::make('core', 'presignup')->get('tool_profilepolicy_userpolicyagreed');
-    if (!empty($policies) && !$userpolicyagreed) {
-        // Redirect to "Policy" pages for consenting before creating the user.
-        cache::make('core', 'presignup')->set('tool_profilepolicy_issignup', 1);
-        redirect(new \moodle_url('/admin/tool/profilepolicy/index.php'));
-    }
-}
-
-/**
  * Serve the embedded files.
  *
  * @param stdClass $course the course object
@@ -121,7 +101,10 @@ function tool_profilepolicy_pluginfile($course, $cm, $context, $filearea, $args,
         return false;
     }
 
-    $itemid = array_shift($args);
+    $itemid = (int)array_shift($args);
+    if ($itemid <= 0) {
+        return false;
+    }
 
     $policy = api::get_policy_version($itemid);
 
@@ -148,7 +131,8 @@ function tool_profilepolicy_pluginfile($course, $cm, $context, $filearea, $args,
         return false;
     }
 
-    send_stored_file($file, null, 0, $forcedownload, $options);
+    $options['cacheability'] = 'private';
+    send_stored_file($file, 0, 0, $forcedownload, $options);
 }
 
 /**

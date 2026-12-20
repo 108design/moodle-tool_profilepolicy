@@ -75,8 +75,7 @@ class hook_callbacks {
             return;
         }
 
-        $policies = api::get_current_versions_ids();
-        if (!empty($policies)) {
+        if (api::has_visible_versions()) {
             $url = new moodle_url('/admin/tool/profilepolicy/viewall.php', ['returnurl' => $PAGE->url]);
             $hook->add_html(
                 html_writer::div(

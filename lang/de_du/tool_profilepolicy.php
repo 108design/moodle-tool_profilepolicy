@@ -27,11 +27,11 @@
 
 defined('MOODLE_INTERNAL') || die();
 
-$string['targetgroup_help'] = 'Wähle eine benannte Profilregel oder „Allgemein“. Das Dokument gilt für alle Personen, auf die seine Regel zutrifft. Bei mehreren zutreffenden Regeln müssen alle zugehörigen Dokumente beantwortet werden. Aktive Dokumente bleiben öffentlich lesbar.';
+$string['targetgroup_help'] = 'Wähle eine benannte Profilregel oder „Allgemein“. Das Dokument gilt für alle Personen, auf die seine Regel zutrifft. Bei mehreren zutreffenden Regeln müssen alle zugehörigen Dokumente beantwortet werden. Dieselbe Regel bestimmt, wer das Dokument und seine Dateien lesen kann.';
 $string['rulehelp'] = 'Wähle ein administrativ gesperrtes Profilfeld, das nicht bei der Selbstregistrierung abgefragt wird. Eine Regel verleiht keine Kursrechte.';
 $string['rulevaluehelp'] = 'Gib den exakten Vergleichswert ein. Groß- und Kleinschreibung wird berücksichtigt. Ein leerer Vergleichswert ist nicht zulässig.';
 $string['invalidtargetfield'] = 'Ein konfiguriertes Profilfeld fehlt, ist nicht mehr gesperrt oder hat eine nicht unterstützte Bedingung. Wende dich bitte an die Website-Administration.';
-$string['targetminorerror'] = 'Eine Änderung der Zuordnungsregel benötigt eine neue Dokumentversion. Deaktiviere „Geringfügige Änderungen“.';
+$string['targetminorerror'] = 'Eine Änderung der Zielgruppe oder der Zuordnungsregel erfordert eine neue Dokumentversion. Deaktiviere „Geringfügige Änderungen“.';
 $string['activateconfirm'] = '<p>Du bist dabei, die Richtlinie „{$a->name}“ zu aktivieren und die Version „{$a->revision}“ zur aktuellen Version zu machen.</p><p>Personen, für die dieses Dokument gilt, müssen die neue Version beantworten, um die Website nutzen zu können.</p>';
 $string['agreepolicies'] = 'Bestätige bitte die folgenden Richtlinien:';
 $string['contactdpo'] = 'Hier findest du deine Bestätigungen mit Dokumentversion und Zeitpunkt. Die zuständigen Kontaktstellen stehen in den jeweiligen Dokumenten.';

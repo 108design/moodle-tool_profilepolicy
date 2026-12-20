@@ -54,9 +54,15 @@ again on authenticated browser requests, including profile changes and newly app
 Moodle's exceptions for administrators, authentication steps and technical webservices remain in
 place. The Moodle app requires a separate integration; this plugin does not add app screens.
 
-Active documents are publicly readable. The footer provides a central policy link, and user
-profiles provide access to agreement history. Acceptance requests reject unknown, archived and
-out-of-target versions. Upgrading this plugin preserves its existing rules, document versions
+The footer links to the policies available to the current user. The same access rules apply
+to summaries, full texts and attached files. Both "All users" (the previous default) and
+"Authenticated users" require login. People respond to their assigned documents after login.
+Only active documents set to "Guests" and "Common" are public. Review these settings before
+upgrading if visitors need to read a policy before they sign in.
+
+After a profile change, people can still read the exact versions they accepted or declined
+in their agreement history. Acceptance requests reject unknown, archived and out-of-target
+versions. Upgrading this plugin preserves its existing rules, document versions
 and genuine acceptance records.
 
 ## Permissions and retention

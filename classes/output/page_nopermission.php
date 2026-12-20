@@ -72,6 +72,9 @@ class page_nopermission implements renderable, templatable {
         global $USER;
 
         $behalfid = $behalfid ?: $USER->id;
+        if ($behalfid != $USER->id) {
+            require_capability('tool/profilepolicy:acceptbehalf', \context_user::instance($behalfid));
+        }
         $realuser = manager::get_realuser();
         if ($realuser->id != $behalfid) {
             $this->behalfuser = core_user::get_user($behalfid, '*', MUST_EXIST);

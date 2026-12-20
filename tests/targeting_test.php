@@ -122,6 +122,143 @@ final class targeting_test extends \advanced_testcase {
         $this->assertTrue(api::can_accept_policies([$versions[0]]));
     }
 
+    /** Check the real document, summary, fragment, file and consent boundaries with synthetic profiles. */
+    public function test_private_documents(): void {
+        global $CFG, $DB, $PAGE;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $CFG->sitepolicyhandler = 'tool_profilepolicy';
+        require_once($CFG->dirroot . '/admin/tool/profilepolicy/lib.php');
+        $field = $this->getDataGenerator()->create_custom_profile_field([
+            'shortname' => 'policyrole', 'name' => 'Assignment', 'datatype' => 'text', 'locked' => 1, 'signup' => 0,
+        ]);
+        $student = $this->getDataGenerator()->create_user();
+        $teacher = $this->getDataGenerator()->create_user();
+        $delegate = $this->getDataGenerator()->create_user();
+        $context = \context_system::instance();
+        $role = create_role('Representative', 'policydelegate', '');
+        assign_capability('tool/profilepolicy:acceptbehalf', CAP_ALLOW, $role, $context->id);
+        role_assign($role, $delegate->id, \context_user::instance($teacher->id)->id);
+        accesslib_clear_all_caches_for_unit_testing();
+        $docs = [];
+        foreach (['Student' => $student, 'Teacher' => $teacher] as $name => $user) {
+            $rule = rules::save((object)[
+                'field' => $field->shortname, 'name' => $name, 'mode' => 'equals', 'value' => $name,
+            ]);
+            $DB->insert_record('user_info_data', (object)[
+                'userid' => $user->id, 'fieldid' => $field->id, 'data' => $name, 'dataformat' => 0,
+            ]);
+            $doc = helper::add_policy(['name' => $name, 'targetgroup' => $rule]);
+            api::make_current($doc->get('id'));
+            $docs[] = api::get_policy_version($doc->get('id'));
+        }
+        [$own, $other] = $docs;
+        $this->assertTrue(api::can_user_view_policy_version($other));
+        $this->setUser($student);
+        $this->assertTrue(api::has_visible_versions());
+        $this->assertEquals([$own->id], array_column(api::visible_versions(), 'id'));
+        $this->assertFalse(api::can_user_view_policy_version($other));
+        $this->assertFalse(api::can_user_view_policy_version($other, $teacher->id));
+        $this->assertFalse(api::can_accept_policies([$other->id]));
+        $this->assertEmpty(api::get_policies_with_acceptances($teacher->id));
+        $this->assertEmpty(external::get_policy_version($other->id, $teacher->id)['result']);
+        $this->assertEmpty(external::get_policy_version($other->id)['result']);
+        $this->assertSame('Student', external::get_policy_version($own->id)['result']['policy']['name']);
+        $renderer = $PAGE->get_renderer('tool_profilepolicy');
+        $list = (new output\page_viewalldoc(''))->export_for_template($renderer);
+        $this->assertEquals([$own->id], array_column($list->policies, 'id'));
+        foreach ([null, $other->id] as $id) {
+            try {
+                new output\page_viewdoc($other->policyid, $id, null, null, false);
+                $this->fail('Unexpected access');
+            } catch (\moodle_exception $e) {
+                $this->assertSame('errorusercantviewpolicyversion', $e->errorcode);
+            }
+        }
+        try {
+            new output\page_nopermission([], $teacher->id);
+            $this->fail('Unexpected representation');
+        } catch (\required_capability_exception $e) {
+            $this->assertSame('nopermissions', $e->errorcode);
+        }
+        foreach (['policydocumentsummary', 'policydocumentcontent'] as $area) {
+            get_file_storage()->create_file_from_string([
+                'contextid' => $context->id, 'component' => 'tool_profilepolicy', 'filearea' => $area,
+                'itemid' => $other->id, 'filepath' => '/', 'filename' => 'private.txt',
+            ], 'Private');
+            $this->assertFalse(tool_profilepolicy_pluginfile(null, null, $context, $area, [$other->id, 'private.txt'], false));
+        }
+        $this->setUser($delegate);
+        $this->assertTrue(api::can_user_view_policy_version($other, $teacher->id));
+        $this->assertTrue(api::can_user_view_policy_version($other));
+        $this->assertFalse(api::can_user_view_policy_version($own));
+        $this->assertFalse(api::has_visible_versions());
+        api::accept_policies([$other->id], $teacher->id);
+        // Reload the account after the representative changed its policyagreed flag.
+        $this->setUser($teacher->id);
+        $this->assertNotEmpty($DB->get_field('user', 'policyagreed', ['id' => $teacher->id]));
+        $DB->set_field('user_info_data', 'data', 'Student', ['userid' => $teacher->id, 'fieldid' => $field->id]);
+        $this->assertTrue(api::can_user_view_policy_version($other));
+        $this->assertFalse(api::can_accept_policies([$other->id]));
+        $this->assertEquals([$own->id], array_column(api::visible_versions(), 'id'));
+        api::update_policyagreed();
+        $this->assertEmpty($DB->get_field('user', 'policyagreed', ['id' => $teacher->id]));
+        api::accept_policies([$own->id]);
+        $this->assertNotEmpty($DB->get_field('user', 'policyagreed', ['id' => $teacher->id]));
+    }
+
+    /** Unauthenticated and guest sessions can only read explicit active guest documents. */
+    public function test_public_documents(): void {
+        global $CFG;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $CFG->sitepolicyhandler = 'tool_profilepolicy';
+        $user = $this->getDataGenerator()->create_user();
+        foreach ([policy_version::AUDIENCE_ALL, policy_version::AUDIENCE_LOGGEDIN] as $audience) {
+            $doc = helper::add_policy(['audience' => $audience]);
+            api::make_current($doc->get('id'));
+            $this->assertFalse(api::can_user_view_policy_version(api::get_policy_version($doc->get('id')), null, 0));
+        }
+        $this->setGuestUser();
+        $this->assertFalse(api::has_visible_versions());
+        $this->assertEmpty(api::visible_versions());
+        $this->assertNull(privacy\local\sitepolicy\handler::get_embed_url(true));
+        $this->setAdminUser();
+        $guest = helper::add_policy(['audience' => policy_version::AUDIENCE_GUESTS]);
+        api::make_current($guest->get('id'));
+        $version = api::get_policy_version($guest->get('id'));
+        foreach ([0, $CFG->siteguest] as $id) {
+            $this->setUser($id);
+            $this->assertTrue(api::has_visible_versions());
+            $this->assertEquals([$version->id], array_column(api::visible_versions(), 'id'));
+            $this->assertTrue(api::can_user_view_policy_version($version));
+            $this->assertFalse(api::can_user_view_policy_version($version, $user->id));
+            $this->assertEmpty(api::list_applicable_versions($id));
+            $this->assertEmpty(external::get_policy_version($doc->get('id'))['result']);
+            $this->assertNotEmpty(external::get_policy_version($version->id)['result']);
+        }
+        $this->setUser($user);
+        $this->assertFalse(api::can_user_view_policy_version($version));
+        $this->assertCount(2, api::visible_versions());
+    }
+
+    /** Minor edits must not turn a private document into a public one. */
+    public function test_private_audience_change(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $doc = helper::add_policy();
+        api::make_current($doc->get('id'));
+        $version = new policy_version($doc->get('id'));
+        $version->set('audience', policy_version::AUDIENCE_GUESTS);
+        try {
+            $version->update();
+            $this->fail('A minor edit made an existing policy public');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('targetminorerror', $e->errorcode);
+        }
+        $this->assertEmpty(api::get_current_versions_ids(policy_version::AUDIENCE_GUESTS));
+    }
+
     /** Deleted rule IDs are never reused; document versions protect their referenced rule. */
     public function test_rule_ids_and_document_references_are_permanent(): void {
         $this->resetAfterTest();

@@ -66,7 +66,9 @@ class handler extends \core_privacy\local\sitepolicy\handler {
      * @return moodle_url|null
      */
     public static function get_embed_url($forguests = false) {
-        if (api::get_current_versions_ids($forguests ? policy_version::AUDIENCE_GUESTS : policy_version::AUDIENCE_LOGGEDIN)) {
+        global $USER;
+        if ($forguests ? api::get_current_versions_ids(policy_version::AUDIENCE_GUESTS)
+                : api::list_applicable_versions((int)$USER->id)) {
             return new \moodle_url('/admin/tool/profilepolicy/viewall.php');
         }
         return null;

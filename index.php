@@ -66,13 +66,15 @@ if (array_diff($agreedocs, $listdocs) || array_diff($declinedocs, $listdocs)) {
     throw new moodle_exception('invalidaccessparameter');
 }
 
-if (isloggedin() && !isguestuser()) {
-    // Existing user.
-    $haspermissionagreedocs = api::can_accept_policies($listdocs, $behalfid);
-} else {
-    // New user.
-    $haspermissionagreedocs = true;
+// Profile-based consent begins at authenticated login, never in the pre-signup session.
+if (!isloggedin() || isguestuser()) {
+    redirect(new moodle_url('/admin/tool/profilepolicy/viewall.php'));
 }
+$PAGE->set_cacheable(false);
+if ($behalfid && $behalfid != $USER->id) {
+    require_capability('tool/profilepolicy:acceptbehalf', context_user::instance($behalfid));
+}
+$haspermissionagreedocs = api::can_accept_policies($listdocs, $behalfid);
 
 if (!$haspermissionagreedocs) {
     $outputpage = new \tool_profilepolicy\output\page_nopermission($listdocs, $behalfid);
